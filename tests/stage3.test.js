@@ -198,8 +198,8 @@ describe('Aşama 3: api/intent.js, Önizleme, Onay, Düzenleme, Silme ve Hata Y�
       expect(loadWidgets('merve')).toHaveLength(1);
       expect(root.querySelector('#preview-panel')).toBeNull();
 
-      input.value = 'Başka bir not';
-      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      root.querySelector('#intent-input').value = 'Başka bir not';
+      root.querySelector('#intent-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
       await vi.waitFor(() => {
         expect(root.querySelector('#preview-panel')).not.toBeNull();
       });

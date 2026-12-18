@@ -7,7 +7,9 @@ import {
   saveWidgets,
   updateWidgetLayout,
 } from './storage.js';
+import { createClientWidget } from './schema.js';
 import { renderWidgetContent } from './widgets/index.js';
+import { requestIntent } from './intentClient.js';
 
 /**
  * Uygulamayı verilen kök DOM elemanına bağlar.
@@ -18,8 +20,11 @@ export function mountApp(root) {
 
   let activeGrid = null;
   let widgetCleanups = [];
+  let previewCleanup = () => {};
 
   function destroyGrid() {
+    previewCleanup();
+    previewCleanup = () => {};
     widgetCleanups.forEach((fn) => fn());
     widgetCleanups = [];
     if (activeGrid && typeof activeGrid.destroy === 'function') {
@@ -90,7 +95,7 @@ export function mountApp(root) {
     root.append(wrapper);
   }
 
-  function createGridItemElement(widget, username) {
+  function createGridItemElement(widget, username, onEdit, onDelete) {
     const item = document.createElement('div');
     item.className = 'grid-stack-item';
     item.setAttribute('gs-id', widget.id);
@@ -109,6 +114,27 @@ export function mountApp(root) {
     title.className = 'widget-title';
     title.textContent = widget.title || 'Kutu';
 
+    const actions = document.createElement('div');
+    actions.className = 'widget-actions';
+
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'btn-icon';
+    editBtn.dataset.action = 'edit';
+    editBtn.title = 'Kutuyu düzenle';
+    editBtn.textContent = 'Düzenle';
+    editBtn.addEventListener('click', () => onEdit(widget));
+
+    const deleteBtn = document.createElement('button');
+    deleteBtn.type = 'button';
+    deleteBtn.className = 'btn-icon btn-icon-danger';
+    deleteBtn.dataset.action = 'delete';
+    deleteBtn.title = 'Kutuyu sil';
+    deleteBtn.textContent = 'Sil';
+    deleteBtn.addEventListener('click', () => onDelete(widget.id));
+
+    actions.append(editBtn, deleteBtn);
+
     const body = document.createElement('div');
     body.className = 'widget-body';
 
@@ -122,7 +148,7 @@ export function mountApp(root) {
     widgetCleanups.push(cleanup);
     body.append(element);
 
-    header.append(title);
+    header.append(title, actions);
     content.append(header, body);
     item.append(content);
     return item;
@@ -135,6 +161,9 @@ export function mountApp(root) {
       renderLogin();
       return;
     }
+
+    let editingWidget = null;
+    let pendingPreview = null;
 
     root.innerHTML = '';
 
@@ -174,64 +203,290 @@ export function mountApp(root) {
     const main = document.createElement('main');
     main.className = 'canvas-main';
 
-    const widgets = loadWidgets(username);
+    // Prompt bar
+    const promptSection = document.createElement('section');
+    promptSection.className = 'prompt-section';
 
-    if (widgets.length === 0) {
-      const emptyBox = document.createElement('div');
-      emptyBox.id = 'empty-canvas-msg';
-      emptyBox.className = 'empty-state';
+    const editBanner = document.createElement('div');
+    editBanner.id = 'edit-banner';
+    editBanner.className = 'edit-banner';
+    editBanner.hidden = true;
 
-      const emptyTitle = document.createElement('p');
-      emptyTitle.className = 'empty-title';
-      emptyTitle.textContent = 'Tuvalin şu an bomboş.';
+    const editBannerText = document.createElement('span');
+    const cancelEditBtn = document.createElement('button');
+    cancelEditBtn.type = 'button';
+    cancelEditBtn.className = 'btn-link';
+    cancelEditBtn.textContent = 'İptal';
+    editBanner.append(editBannerText, cancelEditBtn);
 
-      const emptyHint = document.createElement('p');
-      emptyHint.className = 'empty-hint';
-      emptyHint.textContent = 'Burada henüz hiç kutu yok. Sonraki aşamalarda niyetinle kutular ekleyebileceksin.';
+    const intentForm = document.createElement('form');
+    intentForm.id = 'intent-form';
+    intentForm.className = 'intent-form';
 
-      emptyBox.append(emptyTitle, emptyHint);
-      main.append(emptyBox);
-    }
+    const intentInput = document.createElement('input');
+    intentInput.id = 'intent-input';
+    intentInput.type = 'text';
+    intentInput.placeholder = 'Ne eklemek istersin? (Örn: "Final sınavıma geri sayım koy")';
+    intentInput.maxLength = 500;
 
+    const micBtn = document.createElement('button');
+    micBtn.id = 'mic-btn';
+    micBtn.type = 'button';
+    micBtn.className = 'btn btn-ghost';
+    micBtn.title = 'Sesli giriş (tr-TR)';
+    micBtn.textContent = 'Sesli';
+
+    const submitBtn = document.createElement('button');
+    submitBtn.id = 'intent-submit-btn';
+    submitBtn.type = 'submit';
+    submitBtn.className = 'btn btn-primary';
+    submitBtn.textContent = 'Oluştur';
+
+    intentForm.append(intentInput, micBtn, submitBtn);
+
+    const statusBanner = document.createElement('div');
+    statusBanner.id = 'status-banner';
+    statusBanner.className = 'status-banner';
+    statusBanner.hidden = true;
+
+    const previewSlot = document.createElement('div');
+    previewSlot.id = 'preview-slot';
+
+    promptSection.append(editBanner, intentForm, statusBanner, previewSlot);
+
+    const emptySlot = document.createElement('div');
     const gridEl = document.createElement('div');
     gridEl.className = 'grid-stack';
-    main.append(gridEl);
 
+    main.append(promptSection, emptySlot, gridEl);
     shell.append(header, main);
     root.append(shell);
 
-    activeGrid = GridStack.init(
-      {
-        column: 12,
-        cellHeight: 96,
-        margin: 12,
-        float: true,
-        minRow: 1,
-      },
-      gridEl
-    );
+    function showStatus(message, type = 'error') {
+      statusBanner.textContent = message;
+      statusBanner.className = `status-banner status-${type}`;
+      statusBanner.hidden = false;
+    }
 
-    widgets.forEach((widget) => {
-      const el = createGridItemElement(widget, username);
-      gridEl.append(el);
-      activeGrid.makeWidget(el);
+    function clearStatus() {
+      statusBanner.hidden = true;
+      statusBanner.textContent = '';
+    }
+
+    function setEditing(widget) {
+      editingWidget = widget;
+      if (widget) {
+        editBannerText.textContent = `Düzenleniyor: ${widget.title}`;
+        editBanner.hidden = false;
+        submitBtn.textContent = 'Güncelle';
+        intentInput.placeholder = 'Bu kutuda neyi değiştirmek istersin?';
+        intentInput.focus();
+      } else {
+        editBanner.hidden = true;
+        submitBtn.textContent = 'Oluştur';
+        intentInput.placeholder = 'Ne eklemek istersin? (Örn: "Final sınavıma geri sayım koy")';
+      }
+    }
+
+    cancelEditBtn.addEventListener('click', () => setEditing(null));
+
+    function clearPreview() {
+      previewCleanup();
+      previewCleanup = () => {};
+      pendingPreview = null;
+      previewSlot.innerHTML = '';
+    }
+
+    function renderPreview(widgetDef) {
+      clearPreview();
+      pendingPreview = createClientWidget(widgetDef, editingWidget);
+
+      const panel = document.createElement('div');
+      panel.id = 'preview-panel';
+      panel.className = 'preview-panel';
+
+      const top = document.createElement('div');
+      top.className = 'preview-header';
+
+      const question = document.createElement('strong');
+      question.textContent = 'Saklayayım mı?';
+
+      const btns = document.createElement('div');
+      btns.className = 'preview-actions';
+
+      const acceptBtn = document.createElement('button');
+      acceptBtn.id = 'preview-accept-btn';
+      acceptBtn.type = 'button';
+      acceptBtn.className = 'btn btn-primary';
+      acceptBtn.textContent = 'Evet';
+
+      const rejectBtn = document.createElement('button');
+      rejectBtn.id = 'preview-reject-btn';
+      rejectBtn.type = 'button';
+      rejectBtn.className = 'btn btn-ghost';
+      rejectBtn.textContent = 'Hayır';
+
+      acceptBtn.addEventListener('click', () => {
+        const current = loadWidgets(username);
+        const exists = current.some((w) => w.id === pendingPreview.id);
+        const next = exists
+          ? current.map((w) => (w.id === pendingPreview.id ? pendingPreview : w))
+          : [...current, pendingPreview];
+        saveWidgets(username, next);
+        clearPreview();
+        setEditing(null);
+        intentInput.value = '';
+        renderCanvas();
+      });
+
+      rejectBtn.addEventListener('click', () => {
+        clearPreview();
+      });
+
+      btns.append(acceptBtn, rejectBtn);
+      top.append(question, btns);
+
+      const card = document.createElement('div');
+      card.className = 'widget-card preview-card';
+
+      const cardTitle = document.createElement('h2');
+      cardTitle.className = 'widget-title';
+      cardTitle.textContent = pendingPreview.title;
+
+      const { element, cleanup } = renderWidgetContent(pendingPreview);
+      previewCleanup = cleanup;
+
+      card.append(cardTitle, element);
+      panel.append(top, card);
+      previewSlot.append(panel);
+    }
+
+    micBtn.addEventListener('click', () => {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        showStatus('Tarayıcınız sesli girişi desteklemiyor. Yazarak devam edebilirsiniz.', 'info');
+        return;
+      }
+      clearStatus();
+      const rec = new SpeechRec();
+      rec.lang = 'tr-TR';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      micBtn.disabled = true;
+      micBtn.textContent = 'Dinliyor...';
+
+      rec.onresult = (event) => {
+        const transcript = event?.results?.[0]?.[0]?.transcript || '';
+        if (transcript) {
+          intentInput.value = transcript;
+        }
+      };
+      rec.onerror = () => {
+        showStatus('Sesli giriş sırasında bir sorun oluştu. Yazarak deneyebilirsiniz.', 'error');
+      };
+      rec.onend = () => {
+        micBtn.disabled = false;
+        micBtn.textContent = 'Sesli';
+      };
+      rec.start();
     });
 
-    activeGrid.on('change', (_event, changedItems) => {
-      if (!Array.isArray(changedItems) || changedItems.length === 0) return;
-      const layoutUpdates = changedItems
-        .filter((item) => item.id)
-        .map((item) => ({
-          id: item.id,
-          x: item.x,
-          y: item.y,
-          w: item.w,
-          h: item.h,
-        }));
-      if (layoutUpdates.length > 0) {
-        updateWidgetLayout(username, layoutUpdates);
+    intentForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      clearStatus();
+      clearPreview();
+
+      submitBtn.disabled = true;
+      const prevLabel = submitBtn.textContent;
+      submitBtn.textContent = 'Düşünüyor...';
+
+      try {
+        const result = await requestIntent({
+          prompt: intentInput.value,
+          existingWidget: editingWidget,
+        });
+
+        if (!result.supported) {
+          showStatus(result.message, 'info');
+        } else {
+          renderPreview(result.widget);
+        }
+      } catch (err) {
+        showStatus(err.message || 'Bir hata oluştu. Lütfen tekrar deneyin.', 'error');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = editingWidget ? 'Güncelle' : prevLabel === 'Düşünüyor...' ? 'Oluştur' : prevLabel;
       }
     });
+
+    function renderEmptyOrWidgets() {
+      const widgets = loadWidgets(username);
+      emptySlot.innerHTML = '';
+
+      if (widgets.length === 0) {
+        const emptyBox = document.createElement('div');
+        emptyBox.id = 'empty-canvas-msg';
+        emptyBox.className = 'empty-state';
+
+        const emptyTitle = document.createElement('p');
+        emptyTitle.className = 'empty-title';
+        emptyTitle.textContent = 'Tuvalin şu an bomboş.';
+
+        const emptyHint = document.createElement('p');
+        emptyHint.className = 'empty-hint';
+        emptyHint.textContent = 'Yukarıdaki kutuya ne istediğini yaz; yapay zekâ senin için kutuyu hazırlasın.';
+
+        emptyBox.append(emptyTitle, emptyHint);
+        emptySlot.append(emptyBox);
+      }
+
+      activeGrid = GridStack.init(
+        {
+          column: 12,
+          cellHeight: 96,
+          margin: 12,
+          float: true,
+          minRow: 1,
+        },
+        gridEl
+      );
+
+      widgets.forEach((widget) => {
+        const el = createGridItemElement(
+          widget,
+          username,
+          (w) => setEditing(w),
+          (widgetId) => {
+            const next = loadWidgets(username).filter((w) => w.id !== widgetId);
+            saveWidgets(username, next);
+            if (editingWidget?.id === widgetId) {
+              setEditing(null);
+            }
+            renderCanvas();
+          }
+        );
+        gridEl.append(el);
+        activeGrid.makeWidget(el);
+      });
+
+      activeGrid.on('change', (_event, changedItems) => {
+        if (!Array.isArray(changedItems) || changedItems.length === 0) return;
+        const layoutUpdates = changedItems
+          .filter((item) => item.id)
+          .map((item) => ({
+            id: item.id,
+            x: item.x,
+            y: item.y,
+            w: item.w,
+            h: item.h,
+          }));
+        if (layoutUpdates.length > 0) {
+          updateWidgetLayout(username, layoutUpdates);
+        }
+      });
+    }
+
+    renderEmptyOrWidgets();
   }
 
   if (getSessionUser()) {
