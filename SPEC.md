@@ -69,7 +69,7 @@
 | `w` | `integer` | `1 <= w <= 12` | GridStack sütun genişliği (12 sütunlu ızgara). |
 | `h` | `integer` | `1 <= h <= 8` | GridStack satır yüksekliği. |
 
-> **Not:** `id`, `x` ve `y` alanları istemci tarafından yönetilir. Yeni kutuda benzersiz `id` üretilir; düzenlemede seçili kutunun mevcut `id`, `x` ve `y` değerleri korunur.
+> **Not:** Kutu `id`'sini LLM değil, **istemci üretir (`crypto.randomUUID()`)**. LLM yanıtından gelebilecek olası bir `id` alanı yok sayılır. `x` ve `y` alanları da istemci/GridStack tarafından yönetilir; düzenleme modunda seçili kutunun mevcut `id`, `x` ve `y` değerleri korunur.
 
 ---
 
