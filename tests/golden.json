@@ -1,0 +1,122 @@
+[
+  {
+    "id": "g1",
+    "prompt": "3 gün sonraki final sınavıma geri sayım koy",
+    "today": "2026-12-18",
+    "existingWidget": null,
+    "expected": {
+      "supported": true,
+      "type": "countdown",
+      "requiredProps": ["targetDate"]
+    }
+  },
+  {
+    "id": "g2",
+    "prompt": "Bugünkü yapılacaklarım: sunumu bitir, raporu yükle, kahve al",
+    "today": "2026-12-18",
+    "existingWidget": null,
+    "expected": {
+      "supported": true,
+      "type": "todo",
+      "requiredProps": ["items"]
+    }
+  },
+  {
+    "id": "g3",
+    "prompt": "İstanbul hava durumu",
+    "today": "2026-12-18",
+    "existingWidget": null,
+    "expected": {
+      "supported": true,
+      "type": "weather",
+      "requiredProps": ["city"]
+    }
+  },
+  {
+    "id": "g4",
+    "prompt": "Tokyo saati kaç?",
+    "today": "2026-12-18",
+    "existingWidget": null,
+    "expected": {
+      "supported": true,
+      "type": "clock",
+      "requiredProps": ["timezone"]
+    }
+  },
+  {
+    "id": "g5",
+    "prompt": "Sarı renkli kısa bir not ekle: Yarın sabah 9'da toplantı var",
+    "today": "2026-12-18",
+    "existingWidget": null,
+    "expected": {
+      "supported": true,
+      "type": "note",
+      "requiredProps": ["content"]
+    }
+  },
+  {
+    "id": "g6",
+    "prompt": "Ders kaynakları link listesi oluştur: Vite (https://vite.dev) ve MDN (https://developer.mozilla.org)",
+    "today": "2026-12-18",
+    "existingWidget": null,
+    "expected": {
+      "supported": true,
+      "type": "link",
+      "requiredProps": ["links"]
+    }
+  },
+  {
+    "id": "g7",
+    "prompt": "Ankara için fahrenheit cinsinden hava durumu ekle",
+    "today": "2026-12-18",
+    "existingWidget": null,
+    "expected": {
+      "supported": true,
+      "type": "weather",
+      "requiredProps": ["city"]
+    }
+  },
+  {
+    "id": "g8",
+    "prompt": "Londra saati göster",
+    "today": "2026-12-18",
+    "existingWidget": null,
+    "expected": {
+      "supported": true,
+      "type": "clock",
+      "requiredProps": ["timezone"]
+    }
+  },
+  {
+    "id": "g9",
+    "prompt": "geri sayıma ilerleme çubuğu ekle",
+    "today": "2026-12-18",
+    "existingWidget": {
+      "id": "eval-existing-1",
+      "type": "countdown",
+      "title": "Final Sınavı",
+      "props": {
+        "targetDate": "2026-12-21T09:00:00",
+        "showProgress": false
+      },
+      "w": 3,
+      "h": 2
+    },
+    "expected": {
+      "supported": true,
+      "type": "countdown",
+      "requiredProps": ["targetDate", "showProgress"]
+    }
+  },
+  {
+    "id": "g10",
+    "prompt": "Bana klasik müzik çal",
+    "today": "2026-12-18",
+    "existingWidget": null,
+    "expected": {
+      "supported": false,
+      "type": null,
+      "requiredProps": []
+    }
+  }
+]

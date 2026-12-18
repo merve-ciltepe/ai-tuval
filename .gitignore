@@ -17,6 +17,8 @@ dist-ssr
 .env.local
 .env.*.local
 .vercel
+test-results
+playwright-report
 
 # Editor directories and files
 .vscode/*
@@ -28,3 +30,5 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+.vercel
