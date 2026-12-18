@@ -4,8 +4,10 @@ import {
   loginUser,
   logoutUser,
   loadWidgets,
+  saveWidgets,
   updateWidgetLayout,
 } from './storage.js';
+import { renderWidgetContent } from './widgets/index.js';
 
 /**
  * Uygulamayı verilen kök DOM elemanına bağlar.
@@ -15,8 +17,11 @@ export function mountApp(root) {
   if (!root) return;
 
   let activeGrid = null;
+  let widgetCleanups = [];
 
   function destroyGrid() {
+    widgetCleanups.forEach((fn) => fn());
+    widgetCleanups = [];
     if (activeGrid && typeof activeGrid.destroy === 'function') {
       activeGrid.destroy(false);
     }
@@ -85,7 +90,7 @@ export function mountApp(root) {
     root.append(wrapper);
   }
 
-  function createGridItemElement(widget) {
+  function createGridItemElement(widget, username) {
     const item = document.createElement('div');
     item.className = 'grid-stack-item';
     item.setAttribute('gs-id', widget.id);
@@ -106,7 +111,16 @@ export function mountApp(root) {
 
     const body = document.createElement('div');
     body.className = 'widget-body';
-    body.textContent = widget.props?.content ?? '';
+
+    const { element, cleanup } = renderWidgetContent(widget, {
+      onChange: (updatedWidget) => {
+        const list = loadWidgets(username);
+        const next = list.map((w) => (w.id === updatedWidget.id ? updatedWidget : w));
+        saveWidgets(username, next);
+      },
+    });
+    widgetCleanups.push(cleanup);
+    body.append(element);
 
     header.append(title);
     content.append(header, body);
@@ -198,7 +212,7 @@ export function mountApp(root) {
     );
 
     widgets.forEach((widget) => {
-      const el = createGridItemElement(widget);
+      const el = createGridItemElement(widget, username);
       gridEl.append(el);
       activeGrid.makeWidget(el);
     });

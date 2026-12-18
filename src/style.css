@@ -224,3 +224,140 @@ body {
     padding: 0.75rem;
   }
 }
+
+/* 6 Bileşen Stilleri */
+.widget-body {
+  flex: 1;
+  overflow: auto;
+}
+
+.widget-note {
+  padding: 0.65rem 0.75rem;
+  border-radius: 10px;
+  height: 100%;
+}
+
+.note-default { background: #f8fafc; }
+.note-yellow { background: #fef9c3; }
+.note-blue { background: #dbeafe; }
+.note-green { background: #dcfce7; }
+.note-pink { background: #fce7f3; }
+
+.note-text {
+  margin: 0;
+  color: var(--text);
+  white-space: pre-wrap;
+  line-height: 1.45;
+}
+
+.todo-list,
+.link-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.todo-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  color: var(--text);
+}
+
+.todo-item.done .todo-text {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.widget-countdown {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.countdown-main {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.countdown-target {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.progress-track {
+  width: 100%;
+  height: 8px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--primary);
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.widget-clock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.clock-time {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.clock-date,
+.clock-label {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.link-list a {
+  color: var(--primary);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.link-list a:hover {
+  text-decoration: underline;
+}
+
+.widget-weather {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.weather-city {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.weather-temp {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.weather-desc {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.weather-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.875rem;
+}
