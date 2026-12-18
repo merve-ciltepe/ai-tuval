@@ -253,9 +253,20 @@ function renderWeather(widget) {
 
       el.innerHTML = '';
 
-      const cityEl = document.createElement('div');
-      cityEl.className = 'weather-city';
-      cityEl.textContent = place.name || city;
+      const displayCity = place.name || city;
+      const normalizedTitle = (widget.title || '').toLocaleLowerCase('tr-TR');
+      const normalizedCity = displayCity.toLocaleLowerCase('tr-TR');
+      const normalizedInputCity = city.toLocaleLowerCase('tr-TR');
+      const titleHasCity =
+        (normalizedCity && normalizedTitle.includes(normalizedCity)) ||
+        (normalizedInputCity && normalizedTitle.includes(normalizedInputCity));
+
+      if (!titleHasCity) {
+        const cityEl = document.createElement('div');
+        cityEl.className = 'weather-city';
+        cityEl.textContent = displayCity;
+        el.append(cityEl);
+      }
 
       const tempEl = document.createElement('div');
       tempEl.className = 'weather-temp';
@@ -266,7 +277,7 @@ function renderWeather(widget) {
       const desc = WMO_TR[current.weather_code] || 'Güncel durum';
       descEl.textContent = `${desc} · Rüzgar ${current.wind_speed_10m} km/s`;
 
-      el.append(cityEl, tempEl, descEl);
+      el.append(tempEl, descEl);
     } catch (err) {
       if (err?.name === 'AbortError') return;
       el.innerHTML = '';

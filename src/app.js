@@ -436,7 +436,26 @@ export function mountApp(root) {
         emptyHint.className = 'empty-hint';
         emptyHint.textContent = 'Yukarıdaki kutuya ne istediğini yaz; yapay zekâ senin için kutuyu hazırlasın.';
 
-        emptyBox.append(emptyTitle, emptyHint);
+        const suggestionsWrap = document.createElement('div');
+        suggestionsWrap.className = 'empty-suggestions';
+        const suggestions = [
+          'Final sınavıma geri sayım',
+          'Bugünkü yapılacaklarım',
+          'İstanbul hava durumu',
+        ];
+        suggestions.forEach((text) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'empty-suggestion-btn';
+          btn.textContent = text;
+          btn.addEventListener('click', () => {
+            intentInput.value = text;
+            intentForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+          });
+          suggestionsWrap.append(btn);
+        });
+
+        emptyBox.append(emptyTitle, emptyHint, suggestionsWrap);
         emptySlot.append(emptyBox);
       }
 
