@@ -8,6 +8,8 @@ const TIMEOUT_MS = 8000;
 const MIN_RETRY_BUDGET_MS = 1500;
 const RETRY_DELAY_MS = 250;
 const RETRYABLE_STATUSES = new Set([429, 502, 503]);
+const BUSY_STATUSES = new Set([429, 503]);
+const BUSY_ERROR_MESSAGE = 'Yapay zekâ servisi şu an yoğun. Birkaç saniye sonra tekrar dener misin?';
 
 const RESPONSE_SCHEMA = {
   type: 'OBJECT',
@@ -153,7 +155,9 @@ export default async function handler(req, res) {
   }
 
   const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const fallbackModel = (process.env.GEMINI_FALLBACK_MODEL || '').trim();
+  const makeEndpoint = (m) =>
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   const payload = {
     contents: [{ role: 'user', parts: [{ text: buildPromptText({ prompt, today, existingWidget }) }] }],
@@ -168,21 +172,33 @@ export default async function handler(req, res) {
   const deadline = Date.now() + TIMEOUT_MS;
 
   try {
-    let geminiRes = await callGeminiWithBudget(endpoint, payload, deadline);
+    let usedModel = model;
+    let geminiRes = await callGeminiWithBudget(makeEndpoint(model), payload, deadline);
 
     if (!geminiRes.ok && RETRYABLE_STATUSES.has(geminiRes.status)) {
-      const remainingAfterFirst = deadline - Date.now();
-      if (remainingAfterFirst >= MIN_RETRY_BUDGET_MS) {
+      if (deadline - Date.now() >= MIN_RETRY_BUDGET_MS) {
         await sleep(RETRY_DELAY_MS);
-        geminiRes = await callGeminiWithBudget(endpoint, payload, deadline);
+        geminiRes = await callGeminiWithBudget(makeEndpoint(model), payload, deadline);
+      }
+    }
+
+    if (!geminiRes.ok && BUSY_STATUSES.has(geminiRes.status) && fallbackModel && fallbackModel !== model) {
+      if (deadline - Date.now() >= MIN_RETRY_BUDGET_MS) {
+        usedModel = fallbackModel;
+        geminiRes = await callGeminiWithBudget(makeEndpoint(fallbackModel), payload, deadline);
       }
     }
 
     if (!geminiRes.ok) {
+      if (BUSY_STATUSES.has(geminiRes.status)) {
+        return res.status(503).json({ error: BUSY_ERROR_MESSAGE });
+      }
       return res.status(502).json({
         error: 'Yapay zekâ servisine şu anda ulaşılamıyor. Lütfen biraz sonra tekrar deneyin.',
       });
     }
+
+    console.info(`[intent] model=${usedModel} status=200`);
 
     const data = await geminiRes.json();
     const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;

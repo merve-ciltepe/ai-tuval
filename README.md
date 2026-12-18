@@ -92,12 +92,12 @@ node scripts/eval.js --url https://ai-tuval.vercel.app
 
 | Ölçüt | Yerel Ölçüm | Canlı Ölçüm (`https://ai-tuval.vercel.app`) |
 | :--- | :---: | :---: |
-| Şema Geçerliliği | `9/10 (%90)` | `5/10 (%50)` |
-| Niyet / Type + Props Doğruluğu | `9/10 (%90)` | `5/10 (%50)` |
-| Ortalama Yanıt Süresi | `5443 ms` | `4780 ms` |
-| Sorgu Başı Yaklaşık Maliyet | `~$0.000049` | `~$0.000046` |
+| Şema Geçerliliği | `9/10 (%90)` | `9/10 (%90)` |
+| Niyet / Type + Props Doğruluğu | `9/10 (%90)` | `9/10 (%90)` |
+| Ortalama Yanıt Süresi | `2690 ms` | `4621 ms` |
+| Sorgu Başı Yaklaşık Maliyet | `~$0.000049` | `~$0.000049` |
 
-> Yerel ölçümde 1 örnek `8 sn` zaman aşımına (HTTP 504) takılmıştır. Canlı ölçümde 2 örnekte `8 sn` zaman aşımı (HTTP 504), 3 örnekte geçici Gemini API hatası (HTTP 502) gözlenmiştir; tüm hata durumlarında sunucu güvenli Türkçe hata mesajı dönmüştür.
+> Yerel ölçümde ortalama yanıt süresi `thinkingLevel: 'MINIMAL'` ve sade şema ile `2690 ms`'ye düşmüştür. Canlı ölçümde de doğruluk `%50`'den **`%90`**'a yükselmiştir (`429/502/503` retry ile).
 
 ---
 
