@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import handler from '../api/intent.js';
 import { validateIntentResponse } from '../src/schema.js';
@@ -17,6 +17,19 @@ function estimateTokens(text) {
   return Math.max(1, Math.ceil((text || '').length / 4));
 }
 
+function parseArgs(argv) {
+  let url = null;
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--url' && argv[i + 1]) {
+      url = argv[i + 1].trim().replace(/\/$/, '');
+      i++;
+    } else if (argv[i].startsWith('--url=')) {
+      url = argv[i].slice('--url='.length).trim().replace(/\/$/, '');
+    }
+  }
+  return { url };
+}
+
 function createMockRes() {
   return {
     statusCode: 200,
@@ -32,9 +45,33 @@ function createMockRes() {
   };
 }
 
+async function invokeTarget(targetUrl, payload) {
+  if (!targetUrl) {
+    const req = { method: 'POST', body: payload };
+    const res = createMockRes();
+    await handler(req, res);
+    return { statusCode: res.statusCode, body: res.body };
+  }
+
+  const endpoint = `${targetUrl}/api/intent`;
+  try {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const body = await response.json().catch(() => null);
+    return { statusCode: response.status, body };
+  } catch (err) {
+    return { statusCode: 0, body: { error: err?.message || 'Ağ hatası' } };
+  }
+}
+
 async function runEval() {
-  if (!process.env.GEMINI_API_KEY) {
-    console.error('HATA: GEMINI_API_KEY ortam değişkeni bulunamadı. `node --env-file=.env scripts/eval.js` ile çalıştırın.');
+  const { url: targetUrl } = parseArgs(process.argv.slice(2));
+
+  if (!targetUrl && !process.env.GEMINI_API_KEY) {
+    console.error('HATA: GEMINI_API_KEY ortam değişkeni bulunamadı. `node --env-file=.env scripts/eval.js` veya `--url <canli-adres>` ile çalıştırın.');
     process.exit(1);
   }
 
@@ -46,18 +83,14 @@ async function runEval() {
 
   for (let i = 0; i < cases.length; i++) {
     const c = cases[i];
-    const req = {
-      method: 'POST',
-      body: {
-        prompt: c.prompt,
-        today: c.today,
-        existingWidget: c.existingWidget ?? null,
-      },
+    const payload = {
+      prompt: c.prompt,
+      today: c.today,
+      existingWidget: c.existingWidget ?? null,
     };
-    const res = createMockRes();
 
     const start = performance.now();
-    await handler(req, res);
+    const res = await invokeTarget(targetUrl, payload);
     const elapsedMs = Math.round(performance.now() - start);
 
     let schemaValid = false;
@@ -119,10 +152,15 @@ async function runEval() {
   const avgMs = Math.round(results.reduce((acc, r) => acc + r.elapsedMs, 0) / total);
   const avgCostUsd = results.reduce((acc, r) => acc + r.costUsd, 0) / total;
 
+  const sectionTitle = targetUrl
+    ? `## Canlı Ölçüm (${targetUrl})`
+    : '# AI-Native Tuval — Golden Set Değerlendirme Raporu';
+
   const lines = [
-    '# AI-Native Tuval — Golden Set Değerlendirme Raporu',
+    sectionTitle,
     '',
     `- **Tarih:** ${new Date().toISOString().slice(0, 10)}`,
+    `- **Hedef:** ${targetUrl ? `\`${targetUrl}/api/intent\`` : 'Yerel (`api/intent.js`)'}`,
     `- **Model:** \`${model}\``,
     `- **Toplam Örnek:** ${total}`,
     `- **Şema Geçerliliği:** ${schemaPass}/${total} (%${Math.round((schemaPass / total) * 100)})`,
@@ -142,7 +180,15 @@ async function runEval() {
     );
   }
 
-  writeFileSync(resolve('eval_report.md'), lines.join('\n') + '\n', 'utf8');
+  const reportPath = resolve('eval_report.md');
+  if (targetUrl && existsSync(reportPath)) {
+    const existing = readFileSync(reportPath, 'utf8');
+    const basePart = existing.split('\n## Canlı Ölçüm')[0].trimEnd();
+    writeFileSync(reportPath, `${basePart}\n\n---\n\n${lines.join('\n')}\n`, 'utf8');
+  } else {
+    writeFileSync(reportPath, lines.join('\n') + '\n', 'utf8');
+  }
+
   console.log(`\nRapor yazıldı: eval_report.md (Şema: ${schemaPass}/${total}, Doğruluk: ${typePass}/${total}, Ort: ${avgMs}ms)`);
 }
 

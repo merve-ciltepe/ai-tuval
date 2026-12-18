@@ -2,8 +2,8 @@
 
 **YZM301 Bonus Ödevi** — Doğal dil (veya sesli komut) ile kişisel bileşenlerden oluşan, sürükle-bırak destekli ve kalıcı bir web tuvali.
 
-- **Canlı Demo:** `https://<vercel-uygulama-linki>.vercel.app` *(Aşama 5'te doldurulacak)*
-- **Tanıtım Videosu:** `https://<video-linki>` *(Aşama 5'te doldurulacak)*
+- **Canlı Demo:** https://ai-tuval.vercel.app
+- **Tanıtım Videosu:** `https://<video-linki>` *(Video eklenecek)*
 
 ---
 
@@ -81,14 +81,23 @@ npm run test:e2e
 
 ### Golden Set Değerlendirmesi ve Maliyet (`scripts/eval.js`)
 ```bash
+# Yerel ölçüm
 npm run eval
+
+# Canlı adres üzerinden ölçüm
+node scripts/eval.js --url https://ai-tuval.vercel.app
 ```
 - **Detaylı Rapor:** [eval_report.md](eval_report.md)
 - **Model:** `gemini-3.5-flash-lite` (`10` örnek, istekler arası `4 sn` bekleme)
-- **Şema Geçerliliği:** `9/10 (%90)`
-- **Niyet / Type + Props Doğruluğu:** `9/10 (%90)` *(1 örnekte 8 sn zaman aşımı — HTTP 504)*
-- **Ortalama Yanıt Süresi:** `5443 ms`
-- **Sorgu Başı Yaklaşık Maliyet:** `~$0.000049` (yaklaşık ~400 token/sorgu, Flash-Lite fiyatlandırmasıyla)
+
+| Ölçüt | Yerel Ölçüm | Canlı Ölçüm (`https://ai-tuval.vercel.app`) |
+| :--- | :---: | :---: |
+| Şema Geçerliliği | `9/10 (%90)` | `5/10 (%50)` |
+| Niyet / Type + Props Doğruluğu | `9/10 (%90)` | `5/10 (%50)` |
+| Ortalama Yanıt Süresi | `5443 ms` | `4780 ms` |
+| Sorgu Başı Yaklaşık Maliyet | `~$0.000049` | `~$0.000046` |
+
+> Yerel ölçümde 1 örnek `8 sn` zaman aşımına (HTTP 504) takılmıştır. Canlı ölçümde 2 örnekte `8 sn` zaman aşımı (HTTP 504), 3 örnekte geçici Gemini API hatası (HTTP 502) gözlenmiştir; tüm hata durumlarında sunucu güvenli Türkçe hata mesajı dönmüştür.
 
 ---
 
