@@ -88,16 +88,16 @@ npm run eval
 node scripts/eval.js --url https://ai-tuval.vercel.app
 ```
 - **Detaylı Rapor:** [eval_report.md](eval_report.md)
-- **Model:** `gemini-3.5-flash-lite` (`10` örnek, istekler arası `4 sn` bekleme)
+- **Model:** `gemini-3.5-flash-lite` · **Yedek Model:** `gemini-3.1-flash-lite` (`GEMINI_FALLBACK_MODEL`) · (`10` örnek, istekler arası `4 sn` bekleme)
 
 | Ölçüt | Yerel Ölçüm | Canlı Ölçüm (`https://ai-tuval.vercel.app`) |
 | :--- | :---: | :---: |
-| Şema Geçerliliği | `9/10 (%90)` | `9/10 (%90)` |
-| Niyet / Type + Props Doğruluğu | `9/10 (%90)` | `9/10 (%90)` |
-| Ortalama Yanıt Süresi | `2690 ms` | `4621 ms` |
-| Sorgu Başı Yaklaşık Maliyet | `~$0.000049` | `~$0.000049` |
+| Şema Geçerliliği | `9/10 (%90)` | **`10/10 (%100)`** |
+| Niyet / Type + Props Doğruluğu | `9/10 (%90)` | **`10/10 (%100)`** |
+| Ortalama Yanıt Süresi | `2690 ms` | `4436 ms` |
+| Sorgu Başı Yaklaşık Maliyet | `~$0.000049` | `~$0.000050` |
 
-> Yerel ölçümde ortalama yanıt süresi `thinkingLevel: 'MINIMAL'` ve sade şema ile `2690 ms`'ye düşmüştür. Canlı ölçümde de doğruluk `%50`'den **`%90`**'a yükselmiştir (`429/502/503` retry ile).
+> `thinkingLevel: 'MINIMAL'` ve sade şema ile yerel ortalama yanıt süresi `2690 ms`'ye düşmüştür. Canlıda ise `429/502/503` retry ve `GEMINI_FALLBACK_MODEL=gemini-3.1-flash-lite` yedek model geçişi sayesinde doğruluk `%50`'den **`%100` (`10/10`)** seviyesine yükselmiştir.
 
 ---
 

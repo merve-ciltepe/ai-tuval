@@ -28,31 +28,33 @@
 
 - **Tarih:** 2026-12-18
 - **Hedef:** `https://ai-tuval.vercel.app/api/intent`
-- **Model:** `gemini-3.5-flash-lite`
+- **Birincil Model:** `gemini-3.5-flash-lite` (`GEMINI_FALLBACK_MODEL=gemini-3.1-flash-lite` aktif)
 - **Toplam Örnek:** 10
-- **Şema Geçerliliği:** 9/10 (%90)
-- **Niyet / Type + Props Doğruluğu:** 9/10 (%90)
-- **Ortalama Yanıt Süresi:** 4621 ms
-- **Sorgu Başı Yaklaşık Maliyet:** ~$0.000049 (tahmini ~400 token/sorgu)
+- **Şema Geçerliliği:** 10/10 (%100)
+- **Niyet / Type + Props Doğruluğu:** 10/10 (%100)
+- **Ortalama Yanıt Süresi:** 4436 ms
+- **Sorgu Başı Yaklaşık Maliyet:** ~$0.000050 (tahmini ~400 token/sorgu)
 
 | ID | Beklenen | Üretilen | Şema | Doğruluk | Süre (ms) | Not |
 | :--- | :--- | :--- | :---: | :---: | :---: | :--- |
-| g1 | `countdown` | `countdown` | ✅ | ✅ | 7600 | - |
-| g2 | `todo` | `todo` | ✅ | ✅ | 6944 | - |
-| g3 | `weather` | `weather` | ✅ | ✅ | 1675 | - |
-| g4 | `clock` | `hata` | ❌ | ❌ | 1078 | HTTP 502: Yapay zekâ servisine şu anda ulaşılamıyor. Lütfen biraz sonra tekrar deneyin. |
-| g5 | `note` | `note` | ✅ | ✅ | 1666 | - |
-| g6 | `link` | `link` | ✅ | ✅ | 5678 | - |
-| g7 | `weather` | `weather` | ✅ | ✅ | 2371 | - |
-| g8 | `clock` | `clock` | ✅ | ✅ | 7783 | - |
-| g9 | `countdown` | `countdown` | ✅ | ✅ | 5342 | - |
-| g10 | `unsupported` | `unsupported` | ✅ | ✅ | 6073 | - |
+| g1 | `countdown` | `countdown` | ✅ | ✅ | 5551 | - |
+| g2 | `todo` | `todo` | ✅ | ✅ | 6998 | - |
+| g3 | `weather` | `weather` | ✅ | ✅ | 4042 | - |
+| g4 | `clock` | `clock` | ✅ | ✅ | 1273 | - |
+| g5 | `note` | `note` | ✅ | ✅ | 6759 | - |
+| g6 | `link` | `link` | ✅ | ✅ | 1368 | - |
+| g7 | `weather` | `weather` | ✅ | ✅ | 5356 | - |
+| g8 | `clock` | `clock` | ✅ | ✅ | 6074 | - |
+| g9 | `countdown` | `countdown` | ✅ | ✅ | 2123 | - |
+| g10 | `unsupported` | `unsupported` | ✅ | ✅ | 4817 | - |
 
-## Yerel vs. Canlı Karşılaştırma (Güncel)
+## Yerel vs. Canlı Karşılaştırma (Yedek Model Aktif)
 
-| Ölçüt | Yerel (`api/intent.js`) | Canlı (`https://ai-tuval.vercel.app`) |
-| :--- | :---: | :---: |
-| Şema Geçerliliği | 9/10 (%90) | 9/10 (%90) |
-| Niyet / Type + Props Doğruluğu | 9/10 (%90) | 9/10 (%90) |
-| Ortalama Yanıt Süresi | 2690 ms | 4621 ms |
-| Sorgu Başı Yaklaşık Maliyet | ~$0.000049 | ~$0.000049 |
+| Ölçüt | Yerel (`api/intent.js`) | Canlı İlk | Canlı (Retry) | Canlı (Retry + Yedek Model) |
+| :--- | :---: | :---: | :---: | :---: |
+| Şema Geçerliliği | `9/10 (%90)` | `5/10 (%50)` | `9/10 (%90)` | **`10/10 (%100)`** |
+| Niyet / Type + Props Doğruluğu | `9/10 (%90)` | `5/10 (%50)` | `9/10 (%90)` | **`10/10 (%100)`** |
+| Ortalama Yanıt Süresi | `2690 ms` | `4780 ms` | `4621 ms` | **`4436 ms`** |
+| Sorgu Başı Yaklaşık Maliyet | `~$0.000049` | `~$0.000046` | `~$0.000049` | `~$0.000050` |
+
+> **Yedek Model Notu:** Birincil model (`gemini-3.5-flash-lite`) `503/429` yoğunluk hatası verdiğinde ve 1 retry sonrası da düzelmediğinde, sunucu kalan 8 sn bütçesi içinde otomatik olarak `GEMINI_FALLBACK_MODEL=gemini-3.1-flash-lite` modeline geçer. Bu geçiş yanıt gövdesinde gizli tutulur, yalnızca sunucu loguna yazılır.
