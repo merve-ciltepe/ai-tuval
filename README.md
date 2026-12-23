@@ -1,6 +1,6 @@
-# AI-Native Tuval
+# AI-Native Tuval · Öğrenci Komuta Merkezi
 
-**YZM301 Bonus Ödevi** — Doğal dil (veya sesli komut) ile kişisel bileşenlerden oluşan, sürükle-bırak destekli ve kalıcı bir web tuvali.
+**YZM301 Bonus Ödevi** — Doğal dil (veya sesli komut) ile kişisel bileşenlerden oluşan, konuşarak düzenlenebilen, temalanabilir, sürükle-bırak destekli ve kalıcı bir öğrenci komuta merkezi.
 
 - **Canlı Demo:** https://ai-tuval.vercel.app
 - **Tanıtım Videosu:** `https://<video-linki>` *(Video eklenecek)*
@@ -9,9 +9,42 @@
 
 ## Ekran Görüntüleri
 
-| Boş Tuval (İlk Giriş) | Dolu Tuval (4+ Kutu) |
+| Boş Tuval (İlk Giriş) | Dolu Tuval — Açık Tema (`gündüz`) |
 | :---: | :---: |
-| ![Boş Tuval](docs/empty-canvas.png) | ![Dolu Tuval](docs/filled-canvas.png) |
+| ![Boş Tuval](docs/empty-canvas.png) | ![Dolu Tuval (Gündüz)](docs/filled-canvas.png) |
+
+| Dolu Tuval — Koyu Tema (`gece`) | Konuşarak Düzenleme Önizlemesi |
+| :---: | :---: |
+| ![Dolu Tuval (Gece)](docs/filled-canvas-dark.png) | ![Komut Önizlemesi](docs/command-preview.png) |
+
+---
+
+## Neden Özgün?
+
+1. **Decision-Not-Generate Mimarisi:** LLM asla ham HTML, CSS veya JavaScript üretmez; yalnızca `SPEC.md` sözleşmesine ve `responseSchema` kısıtlarına uyan yapısal JSON kararları döner. Sunucu (`api/intent.js`) ve istemci (`src/schema.js`) çift taraflı doğrulama yapar; tüm metinler `textContent` ile basılır.
+2. **Konuşarak Düzenleme (Conversational Canvas Control):** Kullanıcı yalnızca yeni kutu oluşturmakla kalmaz; tuvaldeki mevcut kutuları doğal dille **taşıyabilir (`move`)**, **boyutlandırabilir (`resize`)**, **düzenleyebilir (`edit`)** ve **silebilir (`delete`)**. Hedef kutu `responseSchema` içinde yalnızca tuvaldeki mevcut kutu `id`lerinden oluşan `enum` ile sınırlandırılır (halüsinasyon/uydurma `id` sunucuda 502 ile reddedilir). Her eylem öncesi **"Bunu yapayım mı?"** onayı istenir; belirsiz hedeflerde **"Hangi kutuyu kastettin?"** diyerek adayları sunar.
+3. **Tema Kataloğu ve Kullanıcı Bazlı Kalıcılık:** `gündüz`, `gece`, `pastel`, `okyanus`, `gün-batımı` ve `odak` temaları hem üst çubuktan elle hem de *"Gece temasına geç"* gibi doğal dil komutlarıyla (`action: "theme"`) değiştirilebilir. Seçilen tema `localStorage` üzerinde kullanıcı bazlı (`tuval:theme:<kullanıcıadı>`) saklanır.
+
+---
+
+## İş Modeli
+
+Öğrencilere ücretsiz; üniversite kulüpleri ve kampüs işletmeleri, kullanıcı isterse eklenebilen "etkinlik kutuları" için ücret öder; kutular asla kendiliğinden eklenmez.
+
+---
+
+## Komut Örnekleri
+
+| Komut Türü (`action`) | Örnek Kullanıcı İsteği | Beklenen Davranış |
+| :--- | :--- | :--- |
+| `create` | *"3 gün sonraki final sınavıma geri sayım koy"* | `countdown` kutusu üretir, **"Saklayayım mı?"** onayı ister |
+| `edit` | *"geri sayıma ilerleme çubuğu ekle"* | Seçili/hedef kutuyu aynı `id` ile günceller |
+| `move` | *"İstanbul saatini sağ üste taşı"* | Hedef `id`'yi `sağ-üst` konumuna taşır (**"Bunu yapayım mı?"**) |
+| `resize` | *"Yapılacaklar kutusunu büyüt"* | Hedef kutuyu büyütür |
+| `delete` | *"Market Listesi kutusunu sil"* | Hedef kutuyu onay sonrası tuvalden kaldırır |
+| `theme` | *"Gece temasına geç"* | Tuval temasını `gece` olarak önizler ve uygular |
+| Belirsiz hedef | *"Not kutusunu sil"* (2 not kutusu varken) | `ambiguous: true` döner, **"Hangi kutuyu kastettin?"** sorar |
+| `unsupported` | *"Bana klasik müzik çal"* | Desteklenen yetenekleri listeleyen Türkçe mesaj döner |
 
 ---
 
@@ -20,9 +53,9 @@
 - **Ön Yüz:** Vite + Düz JavaScript (framework yok) + `gridstack.js`
 - **Sesli Giriş:** Web Speech API (`tr-TR`)
 - **Sunucu / API:** Vercel Serverless Functions (`api/intent.js`)
-- **Yapay Zekâ:** Google Gemini API (`GEMINI_MODEL=gemini-3.5-flash-lite`, `responseSchema`, `temperature: 0`, 8 sn zaman aşımı)
+- **Yapay Zekâ:** Google Gemini API (`GEMINI_MODEL=gemini-3.5-flash-lite`, `GEMINI_FALLBACK_MODEL=gemini-3.1-flash-lite`, `responseSchema`, `temperature: 0`, `thinkingLevel: MINIMAL`, 8 sn zaman aşımı)
 - **Hava Durumu:** Open-Meteo Geocoding & Forecast API (anahtarsız)
-- **Kalıcılık:** Tarayıcı `localStorage` (`tuval:<kullanıcıadı>` ile kullanıcı bazlı ayrım)
+- **Kalıcılık:** Tarayıcı `localStorage` (`tuval:<kullanıcıadı>` ve `tuval:theme:<kullanıcıadı>`)
 - **Testler:** Vitest + jsdom, Playwright (`toHaveScreenshot`), Golden Set Eval (`scripts/eval.js`)
 
 ---
@@ -31,21 +64,22 @@
 
 ```mermaid
 flowchart LR
-  U["Kullanıcı (Metin / tr-TR Ses)"] --> C["İstemci (Vite + Vanilla JS + GridStack)"]
-  C -- "POST /api/intent { prompt, today, existingWidget }" --> S["Vercel Serverless (api/intent.js)"]
-  S -- "responseSchema + temperature=0 (8sn timeout)" --> G["Gemini API"]
-  G -- "JSON Kutu Tanımı" --> S
-  S -- "Sunucu Şema Doğrulama" --> C
-  C -- "İstemci Şema Doğrulama + textContent Render" --> P["Önizleme: Saklayayım mı? (Evet / Hayır)"]
-  P -- "Evet" --> LS["localStorage (tuval:<kullanıcıadı>)"]
+  U["Kullanıcı (Metin / tr-TR Ses / Tema Seçici)"] --> C["İstemci (Vite + Vanilla JS + GridStack)"]
+  C -- "POST /api/intent { prompt, today, existingWidget, widgets }" --> S["Vercel Serverless (api/intent.js)"]
+  S -- "responseSchema (targetId enum + action + theme) + 8sn timeout" --> G["Gemini API (3.5-flash-lite + fallback 3.1)"]
+  G -- "JSON Karar (create/edit/move/resize/delete/theme)" --> S
+  S -- "Sunucu Şema & targetId Doğrulama" --> C
+  C -- "İstemci Doğrulama + textContent Render" --> P{"Onay / Belirsiz Hedef"}
+  P -- "Saklayayım mı? / Bunu yapayım mı? -> Evet" --> LS["localStorage (tuval:user & tuval:theme:user)"]
+  P -- "ambiguous: true" --> Q["Hangi kutuyu kastettin?"]
   C -- "weather kutusu" --> OM["Open-Meteo API"]
 ```
 
-### Güvenlik ve Tasarım İlkeleri
-- **LLM Asla HTML/JS Üretmez:** Model yalnızca `SPEC.md` sözleşmesine uyan JSON kutu tanımı döner.
+### Güvenlik İlkeleri
+- **LLM Asla HTML/JS Üretmez:** Model yalnızca `SPEC.md` sözleşmesine uyan JSON kararları döner.
 - **XSS Koruması:** Tüm metinler `textContent` ile DOM'a basılır; `link` bileşeninde yalnızca `http://` ve `https://` URL'leri kabul edilir.
 - **Çift Taraflı Doğrulama:** Üretilen JSON hem sunucuda (`api/intent.js`) hem istemcide (`src/schema.js`) doğrulanır.
-- **İstemci ID Üretimi:** Kutu `id`'leri `crypto.randomUUID()` ile yalnızca istemcide üretilir; LLM'den gelen olası `id` yok sayılır.
+- **İstemci ID Üretimi:** Kutu `id`'leri `crypto.randomUUID()` ile yalnızca istemcide üretilir; `targetId` ise yalnızca mevcut kutu `id`lerinden seçilebilir.
 
 ---
 
@@ -70,16 +104,16 @@ npx vercel dev
 ```bash
 npm test
 ```
-- **Sonuç:** `4 test dosyası, 28/28 test geçti` (`stage1.test.js`, `stage2.test.js`, `stage3.test.js`, `stage3_fixes.test.js`).
-- Kapsam: Kullanıcı ayrımı, boş tuval, `localStorage` kalıcılığı, 6 bileşen çizimi ve XSS koruması, sunucu/istemci şema doğrulama, mock LLM hata/zaman aşımı durumları.
+- **Sonuç:** `8 test dosyası, 53/53 test geçti` (`stage1.test.js`, `stage2.test.js`, `stage3.test.js`, `stage3_fixes.test.js`, `intent_resilience.test.js`, `stageA_commands.test.js`, `stageB_themes_ui.test.js`, `stageC_golden_schema.test.js`).
+- **Kapsam:** Kullanıcı ayrımı, boş tuval, `localStorage` kalıcılığı, 6 bileşen çizimi ve XSS koruması, sunucu/istemci şema doğrulama, mock LLM hata/retry/yedek model testleri, konuşarak düzenleme (`move`, `resize`, `delete`, `edit`, belirsiz hedef), tema kataloğu ve `golden.json` şema doğrulaması (API çağırmadan).
 
 ### Görsel Regresyon Testi (Playwright)
 ```bash
 npm run test:e2e
 ```
-- Sabitlenmiş tuval ve saat durumu (`2026-12-18T12:00:00Z`) için `toHaveScreenshot` ile boş tuval ve 4 kutulu dolu tuval doğrulaması.
+- Sabitlenmiş tuval ve saat durumu (`2026-12-18T12:00:00Z`) için `toHaveScreenshot` ile `empty-canvas.png`, `filled-canvas.png` (`gündüz`), `filled-canvas-dark.png` (`gece`) ve `command-preview.png` (mock `/api/intent` ile komut önizlemesi) doğrulaması.
 
-### Golden Set Değerlendirmesi ve Maliyet (`scripts/eval.js`)
+### Golden Set Değerlendirmesi (`scripts/eval.js` & `tests/golden.json`)
 ```bash
 # Yerel ölçüm
 npm run eval
@@ -87,17 +121,8 @@ npm run eval
 # Canlı adres üzerinden ölçüm
 node scripts/eval.js --url https://ai-tuval.vercel.app
 ```
-- **Detaylı Rapor:** [eval_report.md](eval_report.md)
-- **Model:** `gemini-3.5-flash-lite` · **Yedek Model:** `gemini-3.1-flash-lite` (`GEMINI_FALLBACK_MODEL`) · (`10` örnek, istekler arası `4 sn` bekleme)
-
-| Ölçüt | Yerel Ölçüm | Canlı Ölçüm (`https://ai-tuval.vercel.app`) |
-| :--- | :---: | :---: |
-| Şema Geçerliliği | `9/10 (%90)` | **`10/10 (%100)`** |
-| Niyet / Type + Props Doğruluğu | `9/10 (%90)` | **`10/10 (%100)`** |
-| Ortalama Yanıt Süresi | `2690 ms` | `4436 ms` |
-| Sorgu Başı Yaklaşık Maliyet | `~$0.000049` | `~$0.000050` |
-
-> `thinkingLevel: 'MINIMAL'` ve sade şema ile yerel ortalama yanıt süresi `2690 ms`'ye düşmüştür. Canlıda ise `429/502/503` retry ve `GEMINI_FALLBACK_MODEL=gemini-3.1-flash-lite` yedek model geçişi sayesinde doğruluk `%50`'den **`%100` (`10/10`)** seviyesine yükselmiştir.
+- **Golden Set:** `tests/golden.json` **16 örnek** içerir (`create`, `edit`, `move`, `resize`, `delete`, `theme`, `unsupported`, belirsiz hedef ve olmayan kutu). `scripts/eval.js` şema geçerliliğinin yanında **`action` ve `targetId` (hedef) doğruluğunu** da ölçer.
+- **Önceki 10 Örneklik Canlı Ölçüm ([eval_report.md](eval_report.md)):** `gemini-3.5-flash-lite` + `GEMINI_FALLBACK_MODEL=gemini-3.1-flash-lite` ile Şema Geçerliliği **`10/10 (%100)`**, Niyet Doğruluğu **`10/10 (%100)`**, Ortalama Yanıt Süresi `4436 ms`, Sorgu Başı Maliyet `~$0.000050`.
 
 ---
 

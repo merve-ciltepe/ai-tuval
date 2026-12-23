@@ -82,18 +82,71 @@ test.describe('AI-Native Tuval Görsel Regresyon Testleri', () => {
     await expect(page).toHaveScreenshot('empty-canvas.png', { fullPage: true });
   });
 
-  test('en az 4 kutulu sabit tuval görünümü toHaveScreenshot ile eşleşir', async ({ page }) => {
+  test('en az 4 kutulu açık tema (gündüz) tuval görünümü toHaveScreenshot ile eşleşir', async ({ page }) => {
     await page.addInitScript((widgets) => {
       localStorage.clear();
       localStorage.setItem('tuval:session', 'merve');
+      localStorage.setItem('tuval:theme:merve', 'gündüz');
       localStorage.setItem('tuval:merve', JSON.stringify(widgets));
     }, FIXED_WIDGETS);
 
     await page.goto('/');
     await expect(page.locator('.grid-stack-item')).toHaveCount(4);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'gündüz');
 
     mkdirSync('docs', { recursive: true });
     await page.screenshot({ path: 'docs/filled-canvas.png', fullPage: true });
     await expect(page).toHaveScreenshot('filled-canvas.png', { fullPage: true });
+  });
+
+  test('en az 4 kutulu koyu tema (gece) tuval görünümü toHaveScreenshot ile eşleşir', async ({ page }) => {
+    await page.addInitScript((widgets) => {
+      localStorage.clear();
+      localStorage.setItem('tuval:session', 'merve');
+      localStorage.setItem('tuval:theme:merve', 'gece');
+      localStorage.setItem('tuval:merve', JSON.stringify(widgets));
+    }, FIXED_WIDGETS);
+
+    await page.goto('/');
+    await expect(page.locator('.grid-stack-item')).toHaveCount(4);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'gece');
+
+    mkdirSync('docs', { recursive: true });
+    await page.screenshot({ path: 'docs/filled-canvas-dark.png', fullPage: true });
+    await expect(page).toHaveScreenshot('filled-canvas-dark.png', { fullPage: true });
+  });
+
+  test('konuşarak düzenleme komut önizlemesi görünümü toHaveScreenshot ile eşleşir', async ({ page }) => {
+    await page.addInitScript((widgets) => {
+      localStorage.clear();
+      localStorage.setItem('tuval:session', 'merve');
+      localStorage.setItem('tuval:theme:merve', 'gündüz');
+      localStorage.setItem('tuval:merve', JSON.stringify(widgets));
+    }, FIXED_WIDGETS);
+
+    await page.route('**/api/intent', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          supported: true,
+          action: 'move',
+          targetId: 'e2e-note-1',
+          ambiguous: false,
+          position: 'sağ-üst',
+        }),
+      });
+    });
+
+    await page.goto('/');
+    await expect(page.locator('.grid-stack-item')).toHaveCount(4);
+
+    await page.fill('#intent-input', 'Ders Notu kutusunu sağ üste taşı');
+    await page.click('#intent-submit-btn');
+
+    await expect(page.locator('#preview-panel')).toBeVisible();
+    mkdirSync('docs', { recursive: true });
+    await page.screenshot({ path: 'docs/command-preview.png', fullPage: true });
+    await expect(page).toHaveScreenshot('command-preview.png', { fullPage: true });
   });
 });

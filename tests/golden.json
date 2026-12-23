@@ -4,8 +4,10 @@
     "prompt": "3 gün sonraki final sınavıma geri sayım koy",
     "today": "2026-12-18",
     "existingWidget": null,
+    "widgets": [],
     "expected": {
       "supported": true,
+      "action": "create",
       "type": "countdown",
       "requiredProps": ["targetDate"]
     }
@@ -15,8 +17,10 @@
     "prompt": "Bugünkü yapılacaklarım: sunumu bitir, raporu yükle, kahve al",
     "today": "2026-12-18",
     "existingWidget": null,
+    "widgets": [],
     "expected": {
       "supported": true,
+      "action": "create",
       "type": "todo",
       "requiredProps": ["items"]
     }
@@ -26,8 +30,10 @@
     "prompt": "İstanbul hava durumu",
     "today": "2026-12-18",
     "existingWidget": null,
+    "widgets": [],
     "expected": {
       "supported": true,
+      "action": "create",
       "type": "weather",
       "requiredProps": ["city"]
     }
@@ -37,8 +43,10 @@
     "prompt": "Tokyo saati kaç?",
     "today": "2026-12-18",
     "existingWidget": null,
+    "widgets": [],
     "expected": {
       "supported": true,
+      "action": "create",
       "type": "clock",
       "requiredProps": ["timezone"]
     }
@@ -48,8 +56,10 @@
     "prompt": "Sarı renkli kısa bir not ekle: Yarın sabah 9'da toplantı var",
     "today": "2026-12-18",
     "existingWidget": null,
+    "widgets": [],
     "expected": {
       "supported": true,
+      "action": "create",
       "type": "note",
       "requiredProps": ["content"]
     }
@@ -59,8 +69,10 @@
     "prompt": "Ders kaynakları link listesi oluştur: Vite (https://vite.dev) ve MDN (https://developer.mozilla.org)",
     "today": "2026-12-18",
     "existingWidget": null,
+    "widgets": [],
     "expected": {
       "supported": true,
+      "action": "create",
       "type": "link",
       "requiredProps": ["links"]
     }
@@ -70,8 +82,10 @@
     "prompt": "Ankara için fahrenheit cinsinden hava durumu ekle",
     "today": "2026-12-18",
     "existingWidget": null,
+    "widgets": [],
     "expected": {
       "supported": true,
+      "action": "create",
       "type": "weather",
       "requiredProps": ["city"]
     }
@@ -81,8 +95,10 @@
     "prompt": "Londra saati göster",
     "today": "2026-12-18",
     "existingWidget": null,
+    "widgets": [],
     "expected": {
       "supported": true,
+      "action": "create",
       "type": "clock",
       "requiredProps": ["timezone"]
     }
@@ -102,8 +118,21 @@
       "w": 3,
       "h": 2
     },
+    "widgets": [
+      {
+        "id": "eval-existing-1",
+        "type": "countdown",
+        "title": "Final Sınavı",
+        "x": 0,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      }
+    ],
     "expected": {
       "supported": true,
+      "action": "edit",
+      "targetId": "eval-existing-1",
       "type": "countdown",
       "requiredProps": ["targetDate", "showProgress"]
     }
@@ -113,10 +142,177 @@
     "prompt": "Bana klasik müzik çal",
     "today": "2026-12-18",
     "existingWidget": null,
+    "widgets": [],
     "expected": {
       "supported": false,
+      "action": "unsupported",
       "type": null,
       "requiredProps": []
+    }
+  },
+  {
+    "id": "g11",
+    "prompt": "İstanbul saatini sağ üste taşı",
+    "today": "2026-12-18",
+    "existingWidget": null,
+    "widgets": [
+      {
+        "id": "w-note-1",
+        "type": "note",
+        "title": "Ders Notu",
+        "x": 0,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      },
+      {
+        "id": "w-clock-1",
+        "type": "clock",
+        "title": "İstanbul Saati",
+        "x": 4,
+        "y": 0,
+        "w": 2,
+        "h": 2
+      }
+    ],
+    "expected": {
+      "supported": true,
+      "action": "move",
+      "targetId": "w-clock-1",
+      "position": "sağ-üst",
+      "ambiguous": false
+    }
+  },
+  {
+    "id": "g12",
+    "prompt": "Yapılacaklar kutusunu büyüt",
+    "today": "2026-12-18",
+    "existingWidget": null,
+    "widgets": [
+      {
+        "id": "w-todo-1",
+        "type": "todo",
+        "title": "Yapılacaklar",
+        "x": 0,
+        "y": 0,
+        "w": 3,
+        "h": 3
+      },
+      {
+        "id": "w-weather-1",
+        "type": "weather",
+        "title": "Ankara Hava",
+        "x": 4,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      }
+    ],
+    "expected": {
+      "supported": true,
+      "action": "resize",
+      "targetId": "w-todo-1",
+      "resizeDirection": "büyüt",
+      "ambiguous": false
+    }
+  },
+  {
+    "id": "g13",
+    "prompt": "Market Listesi kutusunu sil",
+    "today": "2026-12-18",
+    "existingWidget": null,
+    "widgets": [
+      {
+        "id": "w-note-1",
+        "type": "note",
+        "title": "Market Listesi",
+        "x": 0,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      },
+      {
+        "id": "w-countdown-1",
+        "type": "countdown",
+        "title": "Final Sınavı",
+        "x": 4,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      }
+    ],
+    "expected": {
+      "supported": true,
+      "action": "delete",
+      "targetId": "w-note-1",
+      "ambiguous": false
+    }
+  },
+  {
+    "id": "g14",
+    "prompt": "Gece temasına geç",
+    "today": "2026-12-18",
+    "existingWidget": null,
+    "widgets": [],
+    "expected": {
+      "supported": true,
+      "action": "theme",
+      "theme": "gece"
+    }
+  },
+  {
+    "id": "g15",
+    "prompt": "Not kutusunu sil",
+    "today": "2026-12-18",
+    "existingWidget": null,
+    "widgets": [
+      {
+        "id": "w-note-1",
+        "type": "note",
+        "title": "Fizik Notu",
+        "x": 0,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      },
+      {
+        "id": "w-note-2",
+        "type": "note",
+        "title": "Kimya Notu",
+        "x": 4,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      }
+    ],
+    "expected": {
+      "supported": true,
+      "action": "delete",
+      "targetId": null,
+      "ambiguous": true
+    }
+  },
+  {
+    "id": "g16",
+    "prompt": "Müzik çalar kutusunu sil",
+    "today": "2026-12-18",
+    "existingWidget": null,
+    "widgets": [
+      {
+        "id": "w-note-1",
+        "type": "note",
+        "title": "Ders Notu",
+        "x": 0,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      }
+    ],
+    "expected": {
+      "supported": true,
+      "action": "delete",
+      "targetId": null,
+      "ambiguous": false
     }
   }
 ]
