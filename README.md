@@ -122,7 +122,13 @@ npm run eval
 node scripts/eval.js --url https://ai-tuval.vercel.app
 ```
 - **Golden Set:** `tests/golden.json` **16 örnek** içerir (`create`, `edit`, `move`, `resize`, `delete`, `theme`, `unsupported`, belirsiz hedef ve olmayan kutu). `scripts/eval.js` şema geçerliliğinin yanında **`action` ve `targetId` (hedef) doğruluğunu** da ölçer.
-- **Önceki 10 Örneklik Canlı Ölçüm ([eval_report.md](eval_report.md)):** `gemini-3.5-flash-lite` + `GEMINI_FALLBACK_MODEL=gemini-3.1-flash-lite` ile Şema Geçerliliği **`10/10 (%100)`**, Niyet Doğruluğu **`10/10 (%100)`**, Ortalama Yanıt Süresi `4436 ms`, Sorgu Başı Maliyet `~$0.000050`.
+- **Canlı Ölçüm (`https://ai-tuval.vercel.app`, 16 Örnek — [eval_report.md](eval_report.md)):**
+  - **Şema Geçerliliği:** **`16/16 (%100)`**
+  - **Action Doğruluğu:** **`15/16 (%94)`**
+  - **Hedef (`targetId` / `ambiguous`) Doğruluğu:** **`16/16 (%100)`**
+  - **Genel Niyet + Parametre Doğruluğu:** **`15/16 (%94)`**
+  - **Ortalama Yanıt Süresi:** **`2127 ms`** · **Sorgu Başı Maliyet:** `~$0.000062`
+  - **Bilinen Sınırlama / Güvenli Davranış (`g16`):** Tuvalde olmayan bir kutuyu silme isteğinde (`"Müzik çalar kutusunu sil"`) model `delete(null)` yerine `unsupported` döndürmüş ve hiçbir kutuya dokunmamıştır; kullanıcıya desteklenen komutlar mesajı gösterilerek güvenli şekilde işlem reddedilmiştir.
 
 ---
 

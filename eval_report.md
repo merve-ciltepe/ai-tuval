@@ -24,37 +24,36 @@
 
 ---
 
+---
+
 ## Canlı Ölçüm (https://ai-tuval.vercel.app)
 
-- **Tarih:** 2026-12-18
+- **Tarih:** 2026-12-23
 - **Hedef:** `https://ai-tuval.vercel.app/api/intent`
-- **Birincil Model:** `gemini-3.5-flash-lite` (`GEMINI_FALLBACK_MODEL=gemini-3.1-flash-lite` aktif)
-- **Toplam Örnek:** 10
-- **Şema Geçerliliği:** 10/10 (%100)
-- **Niyet / Type + Props Doğruluğu:** 10/10 (%100)
-- **Ortalama Yanıt Süresi:** 4436 ms
-- **Sorgu Başı Yaklaşık Maliyet:** ~$0.000050 (tahmini ~400 token/sorgu)
+- **Model:** `gemini-3.5-flash-lite`
+- **Toplam Örnek:** 16
+- **Şema Geçerliliği:** 16/16 (%100)
+- **Action Doğruluğu:** 15/16 (%94)
+- **Hedef (targetId / ambiguous) Doğruluğu:** 16/16 (%100)
+- **Genel Niyet + Parametre Doğruluğu:** 15/16 (%94)
+- **Ortalama Yanıt Süresi:** 2127 ms
+- **Sorgu Başı Yaklaşık Maliyet:** ~$0.000062 (tahmini ~440 token/sorgu)
 
-| ID | Beklenen | Üretilen | Şema | Doğruluk | Süre (ms) | Not |
-| :--- | :--- | :--- | :---: | :---: | :---: | :--- |
-| g1 | `countdown` | `countdown` | ✅ | ✅ | 5551 | - |
-| g2 | `todo` | `todo` | ✅ | ✅ | 6998 | - |
-| g3 | `weather` | `weather` | ✅ | ✅ | 4042 | - |
-| g4 | `clock` | `clock` | ✅ | ✅ | 1273 | - |
-| g5 | `note` | `note` | ✅ | ✅ | 6759 | - |
-| g6 | `link` | `link` | ✅ | ✅ | 1368 | - |
-| g7 | `weather` | `weather` | ✅ | ✅ | 5356 | - |
-| g8 | `clock` | `clock` | ✅ | ✅ | 6074 | - |
-| g9 | `countdown` | `countdown` | ✅ | ✅ | 2123 | - |
-| g10 | `unsupported` | `unsupported` | ✅ | ✅ | 4817 | - |
-
-## Yerel vs. Canlı Karşılaştırma (Yedek Model Aktif)
-
-| Ölçüt | Yerel (`api/intent.js`) | Canlı İlk | Canlı (Retry) | Canlı (Retry + Yedek Model) |
-| :--- | :---: | :---: | :---: | :---: |
-| Şema Geçerliliği | `9/10 (%90)` | `5/10 (%50)` | `9/10 (%90)` | **`10/10 (%100)`** |
-| Niyet / Type + Props Doğruluğu | `9/10 (%90)` | `5/10 (%50)` | `9/10 (%90)` | **`10/10 (%100)`** |
-| Ortalama Yanıt Süresi | `2690 ms` | `4780 ms` | `4621 ms` | **`4436 ms`** |
-| Sorgu Başı Yaklaşık Maliyet | `~$0.000049` | `~$0.000046` | `~$0.000049` | `~$0.000050` |
-
-> **Yedek Model Notu:** Birincil model (`gemini-3.5-flash-lite`) `503/429` yoğunluk hatası verdiğinde ve 1 retry sonrası da düzelmediğinde, sunucu kalan 8 sn bütçesi içinde otomatik olarak `GEMINI_FALLBACK_MODEL=gemini-3.1-flash-lite` modeline geçer. Bu geçiş yanıt gövdesinde gizli tutulur, yalnızca sunucu loguna yazılır.
+| ID | Beklenen Action / Hedef | Üretilen | Şema | Action | Hedef | Genel | Süre (ms) | Not |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| g1 | `create:countdown` | `create:countdown` | ✅ | ✅ | ✅ | ✅ | 1628 | - |
+| g2 | `create:todo` | `create:todo` | ✅ | ✅ | ✅ | ✅ | 1216 | - |
+| g3 | `create:weather` | `create:weather` | ✅ | ✅ | ✅ | ✅ | 1708 | - |
+| g4 | `create:clock` | `create:clock` | ✅ | ✅ | ✅ | ✅ | 1521 | - |
+| g5 | `create:note` | `create:note` | ✅ | ✅ | ✅ | ✅ | 1598 | - |
+| g6 | `create:link` | `create:link` | ✅ | ✅ | ✅ | ✅ | 1606 | - |
+| g7 | `create:weather` | `create:weather` | ✅ | ✅ | ✅ | ✅ | 1738 | - |
+| g8 | `create:clock` | `create:clock` | ✅ | ✅ | ✅ | ✅ | 2925 | - |
+| g9 | `edit:countdown` | `edit:countdown` | ✅ | ✅ | ✅ | ✅ | 1707 | - |
+| g10 | `unsupported(-)` | `unsupported(-)` | ✅ | ✅ | ✅ | ✅ | 1527 | - |
+| g11 | `move(w-clock-1)` | `move(w-clock-1)` | ✅ | ✅ | ✅ | ✅ | 3904 | - |
+| g12 | `resize(w-todo-1)` | `resize(w-todo-1)` | ✅ | ✅ | ✅ | ✅ | 6247 | - |
+| g13 | `delete(w-note-1)` | `delete(w-note-1)` | ✅ | ✅ | ✅ | ✅ | 1327 | - |
+| g14 | `theme(-)` | `theme(-)` | ✅ | ✅ | ✅ | ✅ | 1503 | - |
+| g15 | `delete(ambiguous)` | `delete(ambiguous)` | ✅ | ✅ | ✅ | ✅ | 2674 | - |
+| g16 | `delete(-)` | `unsupported(-)` | ✅ | ❌ | ✅ | ❌ | 1195 | - |
