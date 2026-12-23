@@ -65,7 +65,8 @@ const FIXED_WIDGETS = [
 
 test.describe('AI-Native Tuval Görsel Regresyon Testleri', () => {
   test.beforeEach(async ({ page }) => {
-    await page.clock.install({ time: new Date('2026-12-18T12:00:00.000Z') });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.clock.install({ time: new Date('2026-12-17T12:00:00.000Z') });
   });
 
   test('boş tuval görünümü sabit ve tutarlıdır', async ({ page }) => {
@@ -78,8 +79,8 @@ test.describe('AI-Native Tuval Görsel Regresyon Testleri', () => {
     await expect(page.locator('#empty-canvas-msg')).toBeVisible();
 
     mkdirSync('docs', { recursive: true });
-    await page.screenshot({ path: 'docs/empty-canvas.png', fullPage: true });
-    await expect(page).toHaveScreenshot('empty-canvas.png', { fullPage: true });
+    await page.screenshot({ path: 'docs/empty-canvas.png', fullPage: true, animations: 'disabled' });
+    await expect(page).toHaveScreenshot('empty-canvas.png', { fullPage: true, animations: 'disabled' });
   });
 
   test('en az 4 kutulu açık tema (gündüz) tuval görünümü toHaveScreenshot ile eşleşir', async ({ page }) => {
@@ -95,8 +96,8 @@ test.describe('AI-Native Tuval Görsel Regresyon Testleri', () => {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'gündüz');
 
     mkdirSync('docs', { recursive: true });
-    await page.screenshot({ path: 'docs/filled-canvas.png', fullPage: true });
-    await expect(page).toHaveScreenshot('filled-canvas.png', { fullPage: true });
+    await page.screenshot({ path: 'docs/filled-canvas.png', fullPage: true, animations: 'disabled' });
+    await expect(page).toHaveScreenshot('filled-canvas.png', { fullPage: true, animations: 'disabled' });
   });
 
   test('en az 4 kutulu koyu tema (gece) tuval görünümü toHaveScreenshot ile eşleşir', async ({ page }) => {
@@ -112,8 +113,8 @@ test.describe('AI-Native Tuval Görsel Regresyon Testleri', () => {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'gece');
 
     mkdirSync('docs', { recursive: true });
-    await page.screenshot({ path: 'docs/filled-canvas-dark.png', fullPage: true });
-    await expect(page).toHaveScreenshot('filled-canvas-dark.png', { fullPage: true });
+    await page.screenshot({ path: 'docs/filled-canvas-dark.png', fullPage: true, animations: 'disabled' });
+    await expect(page).toHaveScreenshot('filled-canvas-dark.png', { fullPage: true, animations: 'disabled' });
   });
 
   test('konuşarak düzenleme komut önizlemesi görünümü toHaveScreenshot ile eşleşir', async ({ page }) => {
@@ -146,7 +147,7 @@ test.describe('AI-Native Tuval Görsel Regresyon Testleri', () => {
 
     await expect(page.locator('#preview-panel')).toBeVisible();
     mkdirSync('docs', { recursive: true });
-    await page.screenshot({ path: 'docs/command-preview.png', fullPage: true });
-    await expect(page).toHaveScreenshot('command-preview.png', { fullPage: true });
+    await page.screenshot({ path: 'docs/command-preview.png', fullPage: true, animations: 'disabled' });
+    await expect(page).toHaveScreenshot('command-preview.png', { fullPage: true, animations: 'disabled' });
   });
 });

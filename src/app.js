@@ -601,8 +601,8 @@ export function mountApp(root) {
     function describeCommand(result, targetWidget, allWidgets) {
       const title = targetWidget?.title || 'Kutu';
       if (result.action === 'move') {
-        const pos = computeMovedPosition(targetWidget, result.position, allWidgets);
-        return `"${title}" kutusu "${result.position}" konumuna taşınacak (x: ${pos.x}, y: ${pos.y}).`;
+        computeMovedPosition(targetWidget, result.position, allWidgets);
+        return `"${title}" kutusu ${result.position} konumuna taşınacak.`;
       }
       if (result.action === 'resize') {
         const nextSize = computeResizedSize(targetWidget, result.resizeDirection);
