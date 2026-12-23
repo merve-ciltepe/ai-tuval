@@ -72,7 +72,7 @@ describe('Aşama 3 Düzeltmeleri (TDD)', () => {
     expect(element.querySelector('.weather-city')).toBeNull();
   });
 
-  it('3. Boş tuvalde 3 örnek öneri butonu vardır ve tıklanınca isteği gönderir', async () => {
+  it('3. Boş tuvalde 4 öğrenci öneri butonu vardır ve tıklanınca isteği gönderir', async () => {
     loginUser('merve');
     const fetchMock = vi.fn().mockResolvedValueOnce({
       ok: true,
@@ -96,7 +96,8 @@ describe('Aşama 3 Düzeltmeleri (TDD)', () => {
     const chips = Array.from(root.querySelectorAll('.empty-suggestion-btn'));
     expect(chips.map((b) => b.textContent)).toEqual([
       'Final sınavıma geri sayım',
-      'Bugünkü yapılacaklarım',
+      'Bugünkü ödevlerim',
+      'Ders programım notu',
       'İstanbul hava durumu',
     ]);
 
