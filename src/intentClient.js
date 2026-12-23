@@ -19,11 +19,23 @@ export function getLocalTodayISO() {
  * @param {{ prompt: string, existingWidget?: object | null }} params
  * @returns {Promise<{ supported: boolean, widget: object | null, message: string | null }>}
  */
-export async function requestIntent({ prompt, existingWidget = null }) {
+export async function requestIntent({ prompt, existingWidget = null, widgets = [] }) {
   const cleanPrompt = typeof prompt === 'string' ? prompt.trim() : '';
   if (!cleanPrompt) {
     throw new Error('Lütfen ne eklemek istediğinizi yazın.');
   }
+
+  const sanitizedWidgets = Array.isArray(widgets)
+    ? widgets.map((w) => ({
+        id: w.id,
+        type: w.type,
+        title: w.title,
+        x: w.x ?? 0,
+        y: w.y ?? 0,
+        w: w.w ?? 3,
+        h: w.h ?? 2,
+      }))
+    : [];
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), CLIENT_TIMEOUT_MS);
@@ -37,6 +49,7 @@ export async function requestIntent({ prompt, existingWidget = null }) {
         prompt: cleanPrompt,
         today: getLocalTodayISO(),
         existingWidget,
+        widgets: sanitizedWidgets,
       }),
     });
 
@@ -47,14 +60,23 @@ export async function requestIntent({ prompt, existingWidget = null }) {
       );
     }
 
-    const validated = validateIntentResponse(data);
+    const validated = validateIntentResponse(data, {
+      allowedWidgetIds: sanitizedWidgets.map((w) => w.id),
+    });
     if (!validated.valid) {
       throw new Error(validated.error);
     }
 
     return {
       supported: validated.supported,
+      action: validated.action,
       widget: validated.widget,
+      targetId: validated.targetId,
+      ambiguous: validated.ambiguous,
+      candidateIds: validated.candidateIds,
+      position: validated.position,
+      resizeDirection: validated.resizeDirection,
+      theme: validated.theme,
       message: validated.message,
     };
   } catch (err) {

@@ -11,6 +11,91 @@ import { createClientWidget } from './schema.js';
 import { renderWidgetContent } from './widgets/index.js';
 import { requestIntent } from './intentClient.js';
 
+const APP_TITLE = 'AI-Native Tuval · Öğrenci Komuta Merkezi';
+const STUDENT_SUGGESTIONS = [
+  'Final sınavıma geri sayım',
+  'Bugünkü ödevlerim',
+  'Ders programım notu',
+  'İstanbul hava durumu',
+];
+
+/**
+ * Hedef konum adına göre 12 sütunlu ızgara üzerinde (x, y) hesaplar.
+ * @param {object} widget
+ * @param {string} position
+ * @param {Array<object>} allWidgets
+ * @returns {{ x: number, y: number }}
+ */
+export function computeMovedPosition(widget, position, allWidgets = []) {
+  const w = Number.isInteger(widget?.w) ? widget.w : 3;
+  const h = Number.isInteger(widget?.h) ? widget.h : 2;
+  const others = allWidgets.filter((item) => item.id !== widget.id);
+  const maxOtherBottom = others.length > 0
+    ? Math.max(...others.map((o) => (o.y ?? 0) + (o.h ?? 2)))
+    : 3;
+  const maxAllBottom = allWidgets.length > 0
+    ? Math.max(4, ...allWidgets.map((o) => (o.y ?? 0) + (o.h ?? 2)))
+    : 4;
+
+  switch (position) {
+    case 'sol-üst':
+      return { x: 0, y: 0 };
+    case 'sağ-üst':
+      return { x: Math.max(0, 12 - w), y: 0 };
+    case 'en-üst':
+      return { x: widget.x ?? 0, y: 0 };
+    case 'sol-alt':
+      return { x: 0, y: Math.max(1, maxOtherBottom) };
+    case 'sağ-alt':
+      return { x: Math.max(0, 12 - w), y: Math.max(1, maxOtherBottom) };
+    case 'en-alt':
+      return { x: widget.x ?? 0, y: Math.max(1, maxOtherBottom) };
+    case 'orta':
+      return {
+        x: Math.max(0, Math.floor((12 - w) / 2)),
+        y: Math.max(0, Math.floor((maxAllBottom - h) / 2)),
+      };
+    default:
+      return { x: widget.x ?? 0, y: widget.y ?? 0 };
+  }
+}
+
+/**
+ * Boyutlandırma yönüne göre (w, h, x) değerini 1 adım değiştirir.
+ * @param {object} widget
+ * @param {string} direction
+ * @returns {{ x: number, w: number, h: number }}
+ */
+export function computeResizedSize(widget, direction) {
+  let w = Number.isInteger(widget?.w) ? widget.w : 3;
+  let h = Number.isInteger(widget?.h) ? widget.h : 2;
+  let x = Number.isInteger(widget?.x) ? widget.x : 0;
+
+  switch (direction) {
+    case 'büyüt':
+      w = Math.min(12, w + 1);
+      h = Math.min(8, h + 1);
+      break;
+    case 'küçült':
+      w = Math.max(1, w - 1);
+      h = Math.max(1, h - 1);
+      break;
+    case 'genişlet':
+      w = Math.min(12, w + 1);
+      break;
+    case 'daralt':
+      w = Math.max(1, w - 1);
+      break;
+    default:
+      break;
+  }
+
+  if (x + w > 12) {
+    x = Math.max(0, 12 - w);
+  }
+  return { x, w, h };
+}
+
 /**
  * Uygulamayı verilen kök DOM elemanına bağlar.
  * @param {HTMLElement} root
@@ -45,7 +130,7 @@ export function mountApp(root) {
 
     const title = document.createElement('h1');
     title.className = 'brand-title';
-    title.textContent = 'AI-Native Tuval';
+    title.textContent = APP_TITLE;
 
     const subtitle = document.createElement('p');
     subtitle.className = 'login-subtitle';
@@ -179,7 +264,7 @@ export function mountApp(root) {
 
     const logo = document.createElement('span');
     logo.className = 'brand-name';
-    logo.textContent = 'AI-Native Tuval';
+    logo.textContent = APP_TITLE;
 
     const userBadge = document.createElement('span');
     userBadge.id = 'active-user';
@@ -226,7 +311,7 @@ export function mountApp(root) {
     const intentInput = document.createElement('input');
     intentInput.id = 'intent-input';
     intentInput.type = 'text';
-    intentInput.placeholder = 'Ne eklemek istersin? (Örn: "Final sınavıma geri sayım koy")';
+    intentInput.placeholder = 'Ne eklemek veya düzenlemek istersin? (Örn: "Final sınavıma geri sayım", "notu sağ üste taşı")';
     intentInput.maxLength = 500;
 
     const micBtn = document.createElement('button');
@@ -284,22 +369,42 @@ export function mountApp(root) {
       } else {
         editBanner.hidden = true;
         submitBtn.textContent = 'Oluştur';
-        intentInput.placeholder = 'Ne eklemek istersin? (Örn: "Final sınavıma geri sayım koy")';
+        intentInput.placeholder = 'Ne eklemek veya düzenlemek istersin? (Örn: "Final sınavıma geri sayım", "notu sağ üste taşı")';
       }
     }
 
     cancelEditBtn.addEventListener('click', () => setEditing(null));
+
+    function clearHighlights() {
+      gridEl.querySelectorAll('.widget-highlight').forEach((el) => {
+        el.classList.remove('widget-highlight');
+      });
+    }
+
+    function highlightWidget(widgetId) {
+      clearHighlights();
+      if (!widgetId) return;
+      const targetEl = gridEl.querySelector(`[gs-id="${CSS.escape ? CSS.escape(widgetId) : widgetId}"]`);
+      if (targetEl) {
+        targetEl.classList.add('widget-highlight');
+      }
+    }
 
     function clearPreview() {
       previewCleanup();
       previewCleanup = () => {};
       pendingPreview = null;
       previewSlot.innerHTML = '';
+      clearHighlights();
     }
 
-    function renderPreview(widgetDef) {
+    function renderPreview(widgetDef, customTargetWidget = null) {
       clearPreview();
-      pendingPreview = createClientWidget(widgetDef, editingWidget);
+      const baseWidget = customTargetWidget || editingWidget;
+      pendingPreview = createClientWidget(widgetDef, baseWidget);
+      if (baseWidget?.id) {
+        highlightWidget(baseWidget.id);
+      }
 
       const panel = document.createElement('div');
       panel.id = 'preview-panel';
@@ -309,7 +414,7 @@ export function mountApp(root) {
       top.className = 'preview-header';
 
       const question = document.createElement('strong');
-      question.textContent = 'Saklayayım mı?';
+      question.textContent = customTargetWidget ? 'Bunu yapayım mı?' : 'Saklayayım mı?';
 
       const btns = document.createElement('div');
       btns.className = 'preview-actions';
@@ -361,6 +466,156 @@ export function mountApp(root) {
       previewSlot.append(panel);
     }
 
+    function describeCommand(result, targetWidget, allWidgets) {
+      const title = targetWidget?.title || 'Kutu';
+      if (result.action === 'move') {
+        const pos = computeMovedPosition(targetWidget, result.position, allWidgets);
+        return `"${title}" kutusu "${result.position}" konumuna taşınacak (x: ${pos.x}, y: ${pos.y}).`;
+      }
+      if (result.action === 'resize') {
+        const nextSize = computeResizedSize(targetWidget, result.resizeDirection);
+        return `"${title}" kutusu (${result.resizeDirection}) güncellenecek (${nextSize.w}x${nextSize.h}).`;
+      }
+      if (result.action === 'delete') {
+        return `"${title}" kutusu tuvalden kalıcı olarak silinecek.`;
+      }
+      return `"${title}" kutusu güncellenecek.`;
+    }
+
+    function renderCommandPreview(result, targetWidget) {
+      clearPreview();
+      const allWidgets = loadWidgets(username);
+      highlightWidget(targetWidget.id);
+
+      const panel = document.createElement('div');
+      panel.id = 'preview-panel';
+      panel.className = 'preview-panel';
+
+      const top = document.createElement('div');
+      top.className = 'preview-header';
+
+      const question = document.createElement('strong');
+      question.textContent = 'Bunu yapayım mı?';
+
+      const btns = document.createElement('div');
+      btns.className = 'preview-actions';
+
+      const acceptBtn = document.createElement('button');
+      acceptBtn.id = 'preview-accept-btn';
+      acceptBtn.type = 'button';
+      acceptBtn.className = 'btn btn-primary';
+      acceptBtn.textContent = 'Evet';
+
+      const rejectBtn = document.createElement('button');
+      rejectBtn.id = 'preview-reject-btn';
+      rejectBtn.type = 'button';
+      rejectBtn.className = 'btn btn-ghost';
+      rejectBtn.textContent = 'Hayır';
+
+      acceptBtn.addEventListener('click', () => {
+        const current = loadWidgets(username);
+        let next = current;
+
+        if (result.action === 'move') {
+          const pos = computeMovedPosition(targetWidget, result.position, current);
+          next = current.map((w) => (w.id === targetWidget.id ? { ...w, x: pos.x, y: pos.y } : w));
+          const el = gridEl.querySelector(`[gs-id="${CSS.escape ? CSS.escape(targetWidget.id) : targetWidget.id}"]`);
+          if (el && activeGrid && typeof activeGrid.update === 'function') {
+            activeGrid.update(el, { x: pos.x, y: pos.y });
+          }
+        } else if (result.action === 'resize') {
+          const nextSize = computeResizedSize(targetWidget, result.resizeDirection);
+          next = current.map((w) =>
+            w.id === targetWidget.id ? { ...w, x: nextSize.x, w: nextSize.w, h: nextSize.h } : w
+          );
+          const el = gridEl.querySelector(`[gs-id="${CSS.escape ? CSS.escape(targetWidget.id) : targetWidget.id}"]`);
+          if (el && activeGrid && typeof activeGrid.update === 'function') {
+            activeGrid.update(el, { x: nextSize.x, w: nextSize.w, h: nextSize.h });
+          }
+        } else if (result.action === 'delete') {
+          next = current.filter((w) => w.id !== targetWidget.id);
+          if (editingWidget?.id === targetWidget.id) {
+            setEditing(null);
+          }
+        }
+
+        saveWidgets(username, next);
+        clearPreview();
+        intentInput.value = '';
+        renderCanvas();
+      });
+
+      rejectBtn.addEventListener('click', () => {
+        clearPreview();
+      });
+
+      btns.append(acceptBtn, rejectBtn);
+      top.append(question, btns);
+
+      const summary = document.createElement('p');
+      summary.className = 'command-summary';
+      summary.textContent = describeCommand(result, targetWidget, allWidgets);
+
+      panel.append(top, summary);
+      previewSlot.append(panel);
+    }
+
+    function renderDisambiguation(result, allWidgets) {
+      clearPreview();
+      const candidateSet = new Set(result.candidateIds || []);
+      const candidates =
+        candidateSet.size > 0
+          ? allWidgets.filter((w) => candidateSet.has(w.id))
+          : allWidgets;
+
+      if (candidates.length === 0) {
+        showStatus('Tuvalde henüz işlem yapılabilecek bir kutu yok.', 'info');
+        return;
+      }
+
+      const panel = document.createElement('div');
+      panel.id = 'disambiguation-panel';
+      panel.className = 'preview-panel disambiguation-panel';
+
+      const top = document.createElement('div');
+      top.className = 'preview-header';
+
+      const question = document.createElement('strong');
+      question.textContent = 'Hangi kutuyu kastettin?';
+
+      const cancelBtn = document.createElement('button');
+      cancelBtn.type = 'button';
+      cancelBtn.className = 'btn btn-ghost';
+      cancelBtn.textContent = 'İptal';
+      cancelBtn.addEventListener('click', () => clearPreview());
+
+      top.append(question, cancelBtn);
+
+      const list = document.createElement('div');
+      list.className = 'disambiguation-list';
+
+      candidates.forEach((widget) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'disambiguation-btn';
+        btn.dataset.widgetId = widget.id;
+        btn.textContent = widget.title || 'Kutu';
+        btn.addEventListener('click', () => {
+          if (result.action === 'edit') {
+            setEditing(widget);
+            clearPreview();
+            showStatus(`"${widget.title}" düzenleme için seçildi. Değişikliği yazıp Güncelle'ye basın.`, 'info');
+            return;
+          }
+          renderCommandPreview({ ...result, targetId: widget.id, ambiguous: false }, widget);
+        });
+        list.append(btn);
+      });
+
+      panel.append(top, list);
+      previewSlot.append(panel);
+    }
+
     micBtn.addEventListener('click', () => {
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRec) {
@@ -401,15 +656,38 @@ export function mountApp(root) {
       submitBtn.textContent = 'Düşünüyor...';
 
       try {
+        const currentWidgets = loadWidgets(username);
         const result = await requestIntent({
           prompt: intentInput.value,
           existingWidget: editingWidget,
+          widgets: currentWidgets,
         });
 
         if (!result.supported) {
           showStatus(result.message, 'info');
-        } else {
+        } else if (result.action === 'create') {
           renderPreview(result.widget);
+        } else if (result.ambiguous) {
+          renderDisambiguation(result, currentWidgets);
+        } else if (result.action === 'edit') {
+          const target =
+            editingWidget ||
+            currentWidgets.find((w) => w.id === result.targetId) ||
+            null;
+          if (!target) {
+            showStatus(result.message || 'Belirtilen kutu tuvalde bulunamadı.', 'error');
+          } else {
+            renderPreview(result.widget, editingWidget ? null : target);
+          }
+        } else if (result.action === 'move' || result.action === 'resize' || result.action === 'delete') {
+          const target = currentWidgets.find((w) => w.id === result.targetId);
+          if (!target) {
+            showStatus(result.message || 'Belirtilen kutu tuvalde bulunamadı.', 'error');
+          } else {
+            renderCommandPreview(result, target);
+          }
+        } else if (result.action === 'theme') {
+          showStatus(result.message || 'Tema seçimi bir sonraki aşamada aktif edilecek.', 'info');
         }
       } catch (err) {
         showStatus(err.message || 'Bir hata oluştu. Lütfen tekrar deneyin.', 'error');
@@ -438,12 +716,7 @@ export function mountApp(root) {
 
         const suggestionsWrap = document.createElement('div');
         suggestionsWrap.className = 'empty-suggestions';
-        const suggestions = [
-          'Final sınavıma geri sayım',
-          'Bugünkü yapılacaklarım',
-          'İstanbul hava durumu',
-        ];
-        suggestions.forEach((text) => {
+        STUDENT_SUGGESTIONS.forEach((text) => {
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'empty-suggestion-btn';

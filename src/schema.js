@@ -1,10 +1,16 @@
 export const WIDGET_TYPES = ['note', 'todo', 'countdown', 'clock', 'link', 'weather'];
+export const ACTIONS = ['create', 'edit', 'move', 'resize', 'delete', 'theme', 'unsupported'];
+export const MOVE_POSITIONS = ['sol-üst', 'sağ-üst', 'sol-alt', 'sağ-alt', 'orta', 'en-üst', 'en-alt'];
+export const RESIZE_DIRECTIONS = ['büyüt', 'küçült', 'genişlet', 'daralt'];
 
 export const UNSUPPORTED_MESSAGE =
   'Bunu henüz yapamıyorum, şunları yapabilirim: not, yapılacaklar listesi, geri sayım, saat, bağlantı listesi ve hava durumu.';
 
 export const SCHEMA_ERROR_MESSAGE =
   'Üretilen kutu tanımı beklenen formata uymuyor. İsteğinizi biraz daha açık yazarak tekrar deneyin.';
+
+export const TARGET_ERROR_MESSAGE =
+  'Hedef kutu bulunamadı. Lütfen mevcut kutulardan birini seçin.';
 
 const DEFAULT_SIZES = {
   note: { w: 3, h: 2 },
@@ -178,34 +184,199 @@ export function validateWidgetDefinition(raw) {
 /**
  * /api/intent yanıtını doğrular.
  * @param {unknown} raw
- * @returns {{ valid: true, supported: boolean, widget: object | null, message: string | null } | { valid: false, error: string }}
+ * @param {{ allowedWidgetIds?: string[] }} [options]
+ * @returns {object}
  */
-export function validateIntentResponse(raw) {
+export function validateIntentResponse(raw, options = {}) {
   if (!isPlainObject(raw) || typeof raw.supported !== 'boolean') {
     return { valid: false, error: SCHEMA_ERROR_MESSAGE };
   }
 
-  if (!raw.supported) {
+  const hasAllowedList = Array.isArray(options.allowedWidgetIds);
+  const allowedSet = hasAllowedList ? new Set(options.allowedWidgetIds) : null;
+
+  const action =
+    raw.action === undefined
+      ? raw.supported
+        ? 'create'
+        : 'unsupported'
+      : raw.action;
+
+  if (!ACTIONS.includes(action)) {
+    return { valid: false, error: SCHEMA_ERROR_MESSAGE };
+  }
+
+  if (!raw.supported || action === 'unsupported') {
+    if (raw.supported !== (action !== 'unsupported')) {
+      return { valid: false, error: SCHEMA_ERROR_MESSAGE };
+    }
     const message = isNonEmptyString(raw.message, 400) ? raw.message.trim() : UNSUPPORTED_MESSAGE;
     return {
       valid: true,
       supported: false,
+      action: 'unsupported',
       widget: null,
+      targetId: null,
+      ambiguous: false,
+      candidateIds: [],
+      position: null,
+      resizeDirection: null,
+      theme: null,
       message,
     };
   }
 
-  const check = validateWidgetDefinition(raw.widget);
-  if (!check.valid) {
-    return { valid: false, error: SCHEMA_ERROR_MESSAGE };
+  const ambiguous = Boolean(raw.ambiguous);
+  let candidateIds = [];
+  if (Array.isArray(raw.candidateIds)) {
+    for (const cid of raw.candidateIds) {
+      if (typeof cid !== 'string' || !cid.trim()) {
+        return { valid: false, error: TARGET_ERROR_MESSAGE };
+      }
+      if (allowedSet && !allowedSet.has(cid)) {
+        return { valid: false, error: TARGET_ERROR_MESSAGE };
+      }
+      candidateIds.push(cid);
+    }
   }
 
-  return {
-    valid: true,
-    supported: true,
-    widget: check.widget,
-    message: null,
-  };
+  let targetId = null;
+  if (raw.targetId !== undefined && raw.targetId !== null && raw.targetId !== '') {
+    if (typeof raw.targetId !== 'string') {
+      return { valid: false, error: TARGET_ERROR_MESSAGE };
+    }
+    if (allowedSet && !allowedSet.has(raw.targetId)) {
+      return { valid: false, error: TARGET_ERROR_MESSAGE };
+    }
+    targetId = raw.targetId;
+  }
+
+  if (action === 'create') {
+    const check = validateWidgetDefinition(raw.widget);
+    if (!check.valid) {
+      return { valid: false, error: SCHEMA_ERROR_MESSAGE };
+    }
+    return {
+      valid: true,
+      supported: true,
+      action: 'create',
+      widget: check.widget,
+      targetId: null,
+      ambiguous: false,
+      candidateIds: [],
+      position: null,
+      resizeDirection: null,
+      theme: null,
+      message: null,
+    };
+  }
+
+  if (action === 'edit') {
+    if (ambiguous) {
+      return {
+        valid: true,
+        supported: true,
+        action: 'edit',
+        widget: null,
+        targetId: null,
+        ambiguous: true,
+        candidateIds,
+        position: null,
+        resizeDirection: null,
+        theme: null,
+        message: null,
+      };
+    }
+    const check = validateWidgetDefinition(raw.widget);
+    if (!check.valid) {
+      return { valid: false, error: SCHEMA_ERROR_MESSAGE };
+    }
+    return {
+      valid: true,
+      supported: true,
+      action: 'edit',
+      widget: check.widget,
+      targetId,
+      ambiguous: false,
+      candidateIds: [],
+      position: null,
+      resizeDirection: null,
+      theme: null,
+      message: null,
+    };
+  }
+
+  if (action === 'move') {
+    if (!MOVE_POSITIONS.includes(raw.position)) {
+      return { valid: false, error: SCHEMA_ERROR_MESSAGE };
+    }
+    return {
+      valid: true,
+      supported: true,
+      action: 'move',
+      widget: null,
+      targetId: ambiguous ? null : targetId,
+      ambiguous,
+      candidateIds: ambiguous ? candidateIds : [],
+      position: raw.position,
+      resizeDirection: null,
+      theme: null,
+      message: isNonEmptyString(raw.message, 400) ? raw.message.trim() : null,
+    };
+  }
+
+  if (action === 'resize') {
+    if (!RESIZE_DIRECTIONS.includes(raw.resizeDirection)) {
+      return { valid: false, error: SCHEMA_ERROR_MESSAGE };
+    }
+    return {
+      valid: true,
+      supported: true,
+      action: 'resize',
+      widget: null,
+      targetId: ambiguous ? null : targetId,
+      ambiguous,
+      candidateIds: ambiguous ? candidateIds : [],
+      position: null,
+      resizeDirection: raw.resizeDirection,
+      theme: null,
+      message: isNonEmptyString(raw.message, 400) ? raw.message.trim() : null,
+    };
+  }
+
+  if (action === 'delete') {
+    return {
+      valid: true,
+      supported: true,
+      action: 'delete',
+      widget: null,
+      targetId: ambiguous ? null : targetId,
+      ambiguous,
+      candidateIds: ambiguous ? candidateIds : [],
+      position: null,
+      resizeDirection: null,
+      theme: null,
+      message: isNonEmptyString(raw.message, 400) ? raw.message.trim() : null,
+    };
+  }
+
+  if (action === 'theme') {
+    return {
+      valid: true,
+      supported: true,
+      action: 'theme',
+      widget: null,
+      targetId: null,
+      ambiguous: false,
+      candidateIds: [],
+      position: null,
+      resizeDirection: null,
+      theme: isNonEmptyString(raw.theme, 40) ? raw.theme.trim() : null,
+      message: isNonEmptyString(raw.message, 400) ? raw.message.trim() : null,
+    };
+  }
+
+  return { valid: false, error: SCHEMA_ERROR_MESSAGE };
 }
 
 /**

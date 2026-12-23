@@ -510,3 +510,38 @@ body {
   background: #eef2ff;
   border-color: var(--primary);
 }
+
+/* Aşama A: Konuşarak düzenleme önizleme, vurgulama ve belirsiz hedef seçici */
+.widget-highlight .widget-card {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.25);
+}
+
+.command-summary {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.95rem;
+}
+
+.disambiguation-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.disambiguation-btn {
+  background: var(--surface);
+  border: 1px solid var(--primary);
+  border-radius: 10px;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--primary);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.disambiguation-btn:hover {
+  background: var(--primary);
+  color: #ffffff;
+}

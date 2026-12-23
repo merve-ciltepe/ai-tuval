@@ -73,6 +73,23 @@ const SAMPLE_WIDGETS = [
   },
 ];
 
+function stubIntentFetch(...responses) {
+  let idx = 0;
+  const mockFn = vi.fn(async (url) => {
+    if (typeof url === 'string' && url.includes('/api/intent')) {
+      const payload = responses[Math.min(idx, responses.length - 1)];
+      idx += 1;
+      return { ok: true, json: async () => payload };
+    }
+    if (typeof url === 'string' && url.includes('geocoding-api')) {
+      return { ok: true, json: async () => ({ results: [{ name: 'İstanbul', latitude: 41.01, longitude: 28.97 }] }) };
+    }
+    return { ok: true, json: async () => ({ current: { temperature_2m: 14, weather_code: 1, wind_speed_10m: 8 } }) };
+  });
+  vi.stubGlobal('fetch', mockFn);
+  return mockFn;
+}
+
 describe('Aşama A: Konuşarak Düzenleme (TDD)', () => {
   const origEnv = { ...process.env };
 
@@ -248,18 +265,14 @@ describe('Aşama A: Konuşarak Düzenleme (TDD)', () => {
       loginUser('merve');
       saveWidgets('merve', SAMPLE_WIDGETS);
 
-      const fetchMock = vi.fn().mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          supported: true,
-          action: 'move',
-          targetId: 'w-weather-1',
-          position: 'sağ-üst',
-          ambiguous: false,
-          message: null,
-        }),
+      const fetchMock = stubIntentFetch({
+        supported: true,
+        action: 'move',
+        targetId: 'w-weather-1',
+        position: 'sağ-üst',
+        ambiguous: false,
+        message: null,
       });
-      vi.stubGlobal('fetch', fetchMock);
 
       const root = document.getElementById('app');
       mountApp(root);
@@ -271,7 +284,8 @@ describe('Aşama A: Konuşarak Düzenleme (TDD)', () => {
         expect(root.querySelector('#preview-panel')).not.toBeNull();
       });
 
-      const sentBody = JSON.parse(fetchMock.mock.calls[0][1].body);
+      const intentCall = fetchMock.mock.calls.find(([url]) => typeof url === 'string' && url.includes('/api/intent'));
+      const sentBody = JSON.parse(intentCall[1].body);
       expect(sentBody.widgets).toHaveLength(3);
       expect(sentBody.widgets[0]).toMatchObject({ id: 'w-weather-1', type: 'weather', title: 'İstanbul Hava Durumu' });
 
@@ -291,20 +305,14 @@ describe('Aşama A: Konuşarak Düzenleme (TDD)', () => {
       loginUser('merve');
       saveWidgets('merve', SAMPLE_WIDGETS);
 
-      vi.stubGlobal(
-        'fetch',
-        vi.fn().mockResolvedValueOnce({
-          ok: true,
-          json: async () => ({
-            supported: true,
-            action: 'resize',
-            targetId: 'w-countdown-1',
-            resizeDirection: 'büyüt',
-            ambiguous: false,
-            message: null,
-          }),
-        })
-      );
+      stubIntentFetch({
+        supported: true,
+        action: 'resize',
+        targetId: 'w-countdown-1',
+        resizeDirection: 'büyüt',
+        ambiguous: false,
+        message: null,
+      });
 
       const root = document.getElementById('app');
       mountApp(root);
@@ -326,29 +334,21 @@ describe('Aşama A: Konuşarak Düzenleme (TDD)', () => {
       loginUser('merve');
       saveWidgets('merve', SAMPLE_WIDGETS);
 
-      vi.stubGlobal(
-        'fetch',
-        vi.fn()
-          .mockResolvedValueOnce({
-            ok: true,
-            json: async () => ({
-              supported: true,
-              action: 'delete',
-              targetId: 'w-note-1',
-              ambiguous: false,
-              message: null,
-            }),
-          })
-          .mockResolvedValueOnce({
-            ok: true,
-            json: async () => ({
-              supported: true,
-              action: 'delete',
-              targetId: 'w-note-1',
-              ambiguous: false,
-              message: null,
-            }),
-          })
+      stubIntentFetch(
+        {
+          supported: true,
+          action: 'delete',
+          targetId: 'w-note-1',
+          ambiguous: false,
+          message: null,
+        },
+        {
+          supported: true,
+          action: 'delete',
+          targetId: 'w-note-1',
+          ambiguous: false,
+          message: null,
+        }
       );
 
       const root = document.getElementById('app');
@@ -379,20 +379,14 @@ describe('Aşama A: Konuşarak Düzenleme (TDD)', () => {
       loginUser('merve');
       saveWidgets('merve', SAMPLE_WIDGETS);
 
-      vi.stubGlobal(
-        'fetch',
-        vi.fn().mockResolvedValueOnce({
-          ok: true,
-          json: async () => ({
-            supported: true,
-            action: 'delete',
-            targetId: null,
-            ambiguous: true,
-            candidateIds: ['w-weather-1', 'w-countdown-1', 'w-note-1'],
-            message: null,
-          }),
-        })
-      );
+      stubIntentFetch({
+        supported: true,
+        action: 'delete',
+        targetId: null,
+        ambiguous: true,
+        candidateIds: ['w-weather-1', 'w-countdown-1', 'w-note-1'],
+        message: null,
+      });
 
       const root = document.getElementById('app');
       mountApp(root);
