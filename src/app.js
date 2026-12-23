@@ -6,8 +6,10 @@ import {
   loadWidgets,
   saveWidgets,
   updateWidgetLayout,
+  loadTheme,
+  saveTheme,
 } from './storage.js';
-import { createClientWidget } from './schema.js';
+import { createClientWidget, THEMES, THEME_IDS } from './schema.js';
 import { renderWidgetContent } from './widgets/index.js';
 import { requestIntent } from './intentClient.js';
 
@@ -18,6 +20,20 @@ const STUDENT_SUGGESTIONS = [
   'Ders programım notu',
   'İstanbul hava durumu',
 ];
+const WIDGET_TYPE_ICONS = {
+  note: '📝',
+  todo: '✅',
+  countdown: '⏳',
+  clock: '🕒',
+  link: '🔗',
+  weather: '🌤️',
+};
+
+function applyThemeToDocument(themeId) {
+  const safeTheme = THEME_IDS.includes(themeId) ? themeId : 'gündüz';
+  document.documentElement.setAttribute('data-theme', safeTheme);
+  return safeTheme;
+}
 
 /**
  * Hedef konum adına göre 12 sütunlu ızgara üzerinde (x, y) hesaplar.
@@ -191,13 +207,24 @@ export function mountApp(root) {
 
     const content = document.createElement('div');
     content.className = 'grid-stack-item-content widget-card';
+    content.setAttribute('data-widget-type', widget.type || 'note');
 
     const header = document.createElement('div');
     header.className = 'widget-header';
 
+    const titleWrap = document.createElement('div');
+    titleWrap.className = 'widget-title-wrap';
+
+    const typeIcon = document.createElement('span');
+    typeIcon.className = 'widget-type-icon';
+    typeIcon.setAttribute('aria-hidden', 'true');
+    typeIcon.textContent = WIDGET_TYPE_ICONS[widget.type] || '📌';
+
     const title = document.createElement('h2');
     title.className = 'widget-title';
     title.textContent = widget.title || 'Kutu';
+
+    titleWrap.append(typeIcon, title);
 
     const actions = document.createElement('div');
     actions.className = 'widget-actions';
@@ -233,7 +260,7 @@ export function mountApp(root) {
     widgetCleanups.push(cleanup);
     body.append(element);
 
-    header.append(title, actions);
+    header.append(titleWrap, actions);
     content.append(header, body);
     item.append(content);
     return item;
@@ -249,6 +276,7 @@ export function mountApp(root) {
 
     let editingWidget = null;
     let pendingPreview = null;
+    let savedTheme = applyThemeToDocument(loadTheme(username));
 
     root.innerHTML = '';
 
@@ -273,6 +301,25 @@ export function mountApp(root) {
 
     brand.append(logo, userBadge);
 
+    const topbarActions = document.createElement('div');
+    topbarActions.className = 'topbar-actions';
+
+    const themeSelect = document.createElement('select');
+    themeSelect.id = 'theme-select';
+    themeSelect.className = 'theme-select';
+    themeSelect.setAttribute('aria-label', 'Tema seçici');
+    THEMES.forEach((t) => {
+      const opt = document.createElement('option');
+      opt.value = t.id;
+      opt.textContent = t.label;
+      themeSelect.append(opt);
+    });
+    themeSelect.value = savedTheme;
+    themeSelect.addEventListener('change', () => {
+      savedTheme = applyThemeToDocument(themeSelect.value);
+      saveTheme(username, savedTheme);
+    });
+
     const logoutBtn = document.createElement('button');
     logoutBtn.id = 'logout-btn';
     logoutBtn.type = 'button';
@@ -283,7 +330,8 @@ export function mountApp(root) {
       renderLogin();
     });
 
-    header.append(brand, logoutBtn);
+    topbarActions.append(themeSelect, logoutBtn);
+    header.append(brand, topbarActions);
 
     const main = document.createElement('main');
     main.className = 'canvas-main';
@@ -334,10 +382,27 @@ export function mountApp(root) {
     statusBanner.className = 'status-banner';
     statusBanner.hidden = true;
 
+    const loadingSkeleton = document.createElement('div');
+    loadingSkeleton.id = 'loading-skeleton';
+    loadingSkeleton.className = 'loading-skeleton';
+    loadingSkeleton.hidden = true;
+
+    const skeletonLabel = document.createElement('p');
+    skeletonLabel.className = 'skeleton-label';
+    skeletonLabel.textContent = 'Yapay zekâ kutunu hazırlıyor...';
+
+    const skeletonLine1 = document.createElement('div');
+    skeletonLine1.className = 'skeleton-bar skeleton-bar-lg';
+
+    const skeletonLine2 = document.createElement('div');
+    skeletonLine2.className = 'skeleton-bar skeleton-bar-md';
+
+    loadingSkeleton.append(skeletonLabel, skeletonLine1, skeletonLine2);
+
     const previewSlot = document.createElement('div');
     previewSlot.id = 'preview-slot';
 
-    promptSection.append(editBanner, intentForm, statusBanner, previewSlot);
+    promptSection.append(editBanner, intentForm, statusBanner, loadingSkeleton, previewSlot);
 
     const emptySlot = document.createElement('div');
     const gridEl = document.createElement('div');
@@ -453,16 +518,83 @@ export function mountApp(root) {
 
       const card = document.createElement('div');
       card.className = 'widget-card preview-card';
+      card.setAttribute('data-widget-type', pendingPreview.type || 'note');
+
+      const cardTitleWrap = document.createElement('div');
+      cardTitleWrap.className = 'widget-title-wrap';
+
+      const cardIcon = document.createElement('span');
+      cardIcon.className = 'widget-type-icon';
+      cardIcon.setAttribute('aria-hidden', 'true');
+      cardIcon.textContent = WIDGET_TYPE_ICONS[pendingPreview.type] || '📌';
 
       const cardTitle = document.createElement('h2');
       cardTitle.className = 'widget-title';
       cardTitle.textContent = pendingPreview.title;
 
+      cardTitleWrap.append(cardIcon, cardTitle);
+
       const { element, cleanup } = renderWidgetContent(pendingPreview);
       previewCleanup = cleanup;
 
-      card.append(cardTitle, element);
+      card.append(cardTitleWrap, element);
       panel.append(top, card);
+      previewSlot.append(panel);
+    }
+
+    function renderThemePreview(themeId) {
+      clearPreview();
+      const themeMeta = THEMES.find((t) => t.id === themeId);
+      const label = themeMeta ? themeMeta.label : themeId;
+      applyThemeToDocument(themeId);
+
+      const panel = document.createElement('div');
+      panel.id = 'preview-panel';
+      panel.className = 'preview-panel';
+
+      const top = document.createElement('div');
+      top.className = 'preview-header';
+
+      const question = document.createElement('strong');
+      question.textContent = 'Bunu yapayım mı?';
+
+      const btns = document.createElement('div');
+      btns.className = 'preview-actions';
+
+      const acceptBtn = document.createElement('button');
+      acceptBtn.id = 'preview-accept-btn';
+      acceptBtn.type = 'button';
+      acceptBtn.className = 'btn btn-primary';
+      acceptBtn.textContent = 'Evet';
+
+      const rejectBtn = document.createElement('button');
+      rejectBtn.id = 'preview-reject-btn';
+      rejectBtn.type = 'button';
+      rejectBtn.className = 'btn btn-ghost';
+      rejectBtn.textContent = 'Hayır';
+
+      acceptBtn.addEventListener('click', () => {
+        savedTheme = applyThemeToDocument(themeId);
+        saveTheme(username, savedTheme);
+        themeSelect.value = savedTheme;
+        clearPreview();
+        intentInput.value = '';
+      });
+
+      rejectBtn.addEventListener('click', () => {
+        applyThemeToDocument(savedTheme);
+        themeSelect.value = savedTheme;
+        clearPreview();
+      });
+
+      btns.append(acceptBtn, rejectBtn);
+      top.append(question, btns);
+
+      const summary = document.createElement('p');
+      summary.className = 'command-summary';
+      summary.textContent = `Tuval teması "${label}" olarak değiştirilecek.`;
+
+      panel.append(top, summary);
       previewSlot.append(panel);
     }
 
@@ -654,6 +786,7 @@ export function mountApp(root) {
       submitBtn.disabled = true;
       const prevLabel = submitBtn.textContent;
       submitBtn.textContent = 'Düşünüyor...';
+      loadingSkeleton.hidden = false;
 
       try {
         const currentWidgets = loadWidgets(username);
@@ -687,11 +820,12 @@ export function mountApp(root) {
             renderCommandPreview(result, target);
           }
         } else if (result.action === 'theme') {
-          showStatus(result.message || 'Tema seçimi bir sonraki aşamada aktif edilecek.', 'info');
+          renderThemePreview(result.theme);
         }
       } catch (err) {
         showStatus(err.message || 'Bir hata oluştu. Lütfen tekrar deneyin.', 'error');
       } finally {
+        loadingSkeleton.hidden = true;
         submitBtn.disabled = false;
         submitBtn.textContent = editingWidget ? 'Güncelle' : prevLabel === 'Düşünüyor...' ? 'Oluştur' : prevLabel;
       }

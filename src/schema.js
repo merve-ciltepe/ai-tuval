@@ -2,6 +2,15 @@ export const WIDGET_TYPES = ['note', 'todo', 'countdown', 'clock', 'link', 'weat
 export const ACTIONS = ['create', 'edit', 'move', 'resize', 'delete', 'theme', 'unsupported'];
 export const MOVE_POSITIONS = ['sol-üst', 'sağ-üst', 'sol-alt', 'sağ-alt', 'orta', 'en-üst', 'en-alt'];
 export const RESIZE_DIRECTIONS = ['büyüt', 'küçült', 'genişlet', 'daralt'];
+export const THEMES = [
+  { id: 'gündüz', label: 'Gündüz' },
+  { id: 'gece', label: 'Gece' },
+  { id: 'pastel', label: 'Pastel' },
+  { id: 'okyanus', label: 'Okyanus' },
+  { id: 'gün-batımı', label: 'Gün Batımı' },
+  { id: 'odak', label: 'Odak' },
+];
+export const THEME_IDS = THEMES.map((t) => t.id);
 
 export const UNSUPPORTED_MESSAGE =
   'Bunu henüz yapamıyorum, şunları yapabilirim: not, yapılacaklar listesi, geri sayım, saat, bağlantı listesi ve hava durumu.';
@@ -361,6 +370,9 @@ export function validateIntentResponse(raw, options = {}) {
   }
 
   if (action === 'theme') {
+    if (!THEME_IDS.includes(raw.theme)) {
+      return { valid: false, error: SCHEMA_ERROR_MESSAGE };
+    }
     return {
       valid: true,
       supported: true,
@@ -371,7 +383,7 @@ export function validateIntentResponse(raw, options = {}) {
       candidateIds: [],
       position: null,
       resizeDirection: null,
-      theme: isNonEmptyString(raw.theme, 40) ? raw.theme.trim() : null,
+      theme: raw.theme,
       message: isNonEmptyString(raw.message, 400) ? raw.message.trim() : null,
     };
   }

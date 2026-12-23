@@ -107,3 +107,38 @@ export function updateWidgetLayout(username, layoutItems) {
   saveWidgets(username, updated);
   return updated;
 }
+
+const DEFAULT_THEME = 'gündüz';
+
+/**
+ * Kullanıcıya özel localStorage tema anahtarını döndürür.
+ * @param {string} username
+ * @returns {string}
+ */
+export function getThemeKey(username) {
+  return `tuval:theme:${normalizeUsername(username)}`;
+}
+
+/**
+ * Kullanıcının kayıtlı temasını yükler.
+ * @param {string} username
+ * @returns {string}
+ */
+export function loadTheme(username) {
+  try {
+    const raw = localStorage.getItem(getThemeKey(username));
+    return raw && raw.trim() ? raw.trim() : DEFAULT_THEME;
+  } catch {
+    return DEFAULT_THEME;
+  }
+}
+
+/**
+ * Kullanıcının temasını localStorage'a kaydeder.
+ * @param {string} username
+ * @param {string} themeId
+ */
+export function saveTheme(username, themeId) {
+  const clean = typeof themeId === 'string' && themeId.trim() ? themeId.trim() : DEFAULT_THEME;
+  localStorage.setItem(getThemeKey(username), clean);
+}

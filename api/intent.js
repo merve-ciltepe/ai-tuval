@@ -3,6 +3,7 @@ import {
   ACTIONS,
   MOVE_POSITIONS,
   RESIZE_DIRECTIONS,
+  THEME_IDS,
   UNSUPPORTED_MESSAGE,
   SCHEMA_ERROR_MESSAGE,
 } from '../src/schema.js';
@@ -35,7 +36,7 @@ function buildResponseSchema(allowedWidgetIds) {
       candidateIds: { type: 'ARRAY', nullable: true, items: candidateItemSchema },
       position: { type: 'STRING', nullable: true, enum: MOVE_POSITIONS },
       resizeDirection: { type: 'STRING', nullable: true, enum: RESIZE_DIRECTIONS },
-      theme: { type: 'STRING', nullable: true },
+      theme: { type: 'STRING', nullable: true, enum: THEME_IDS },
       message: { type: 'STRING', nullable: true },
       widget: {
         type: 'OBJECT',
@@ -112,7 +113,7 @@ function buildPromptText({ prompt, today, existingWidget, widgets }) {
     `- move: Mevcut kutuyu taşı (supported=true, targetId, position: ${MOVE_POSITIONS.join('|')}).`,
     `- resize: Mevcut kutuyu boyutlandır (supported=true, targetId, resizeDirection: ${RESIZE_DIRECTIONS.join('|')}).`,
     '- delete: Mevcut kutuyu sil (supported=true, targetId).',
-    '- theme: Tema değiştir (supported=true, theme).',
+    '- theme: Tema değiştir (supported=true, theme: gündüz | gece (karanlık) | pastel | okyanus | gün-batımı | odak (sade, düşük kontrast, göz yormayan)).',
     `- unsupported: Desteklenmeyen istek (supported=false, widget=null, message="${UNSUPPORTED_MESSAGE}").`,
     'Yeni kutu tipleri:',
     '- note: { content, color?: default|yellow|blue|green|pink } (3x2)',
